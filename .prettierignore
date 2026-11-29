@@ -1,0 +1,8 @@
+node_modules
+package-lock.json
+web/.next
+mobile/dist
+mobile/.expo
+api/data
+docs/images
+artifacts

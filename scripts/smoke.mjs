@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+const base = process.env.SMOKE_API_URL || 'http://localhost:4000/api';
+const health = await fetch(`${base}/health`);
+assert.equal(health.status, 200);
+const stays = await (await fetch(`${base}/listings`)).json();
+assert.ok(Array.isArray(stays.listings));
+const web = await fetch(process.env.SMOKE_WEB_URL || 'http://localhost:3000');
+assert.equal(web.status, 200);
+assert.match(await web.text(), /Find your/);
+console.log('API and website are reachable; discovery returns a listing collection.');

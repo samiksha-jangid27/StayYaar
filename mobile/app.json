@@ -1,1 +1,13 @@
-{"expo":{"name":"StayYaar","slug":"stayyaar","version":"1.0.0","orientation":"portrait","userInterfaceStyle":"light","scheme":"stayyaar","ios":{"supportsTablet":true,"bundleIdentifier":"com.stayyaar.app"},"android":{"package":"com.stayyaar.app"},"web":{"bundler":"metro","name":"StayYaar"}}}
+{
+  "expo": {
+    "name": "StayYaar",
+    "slug": "stayyaar",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "stayyaar",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.stayyaar.app" },
+    "android": { "package": "com.stayyaar.app" },
+    "web": { "bundler": "metro", "name": "StayYaar" }
+  }
+}
