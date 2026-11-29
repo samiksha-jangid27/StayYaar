@@ -44,4 +44,4 @@ Native file watchers were unavailable in the development sandbox. The API’s no
 - Deployment to a public production service, real-user acceptance testing, operational verification, backup/restore drills, or load testing.
 - Docker image execution; the installed Docker CLI had no running daemon.
 
-The GitHub workflow repeats formatting, lint, tests and both build checks. Its actual run result is available on the pull request; the presence of a workflow file alone is not a claim that remote CI passed.
+The GitHub workflow repeats formatting, lint, tests and both build checks. The [first complete remote run](https://github.com/samiksha-jangid27/StayYaar/actions/runs/46310646272) passed the full pipeline on Node 22. The latest commit status is available on the repository’s Actions tab.

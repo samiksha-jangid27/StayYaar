@@ -24,8 +24,6 @@ Use Node **22.18+** (Node 22 LTS is the CI baseline) and npm 10+. No database se
 ```bash
 git clone https://github.com/samiksha-jangid27/StayYaar.git
 cd StayYaar
-# Until the pull request is merged:
-git switch codex/stayyaar-platform
 npm ci
 npm run db:seed
 npm run dev
