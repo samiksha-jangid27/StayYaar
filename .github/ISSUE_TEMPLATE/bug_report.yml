@@ -1,0 +1,16 @@
+name: Bug report
+description: Report a reproducible StayYaar problem
+title: 'bug: '
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the screen, action, expected result and actual result. Do not post passwords, tokens or private enquiry content.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Browser / device / operating system / commit
