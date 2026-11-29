@@ -1,17 +1,17 @@
-"use client";
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { MapPin, Heart, Users, Check } from "lucide-react";
-import { money, monthlyTotal, moveInTotal } from "@stayyaar/domain";
-import { api } from "@/lib/api";
-import { useStay } from "@/components/providers";
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { MapPin, Heart, Users, Check } from 'lucide-react';
+import { money, monthlyTotal, moveInTotal } from '@stayyaar/domain';
+import { api } from '@/lib/api';
+import { useStay } from '@/components/providers';
 export default function StayDetail({ id }) {
   const [listing, setListing] = useState(null),
-    [error, setError] = useState(""),
+    [error, setError] = useState(''),
     [photo, setPhoto] = useState(0),
     [busy, setBusy] = useState(false),
     [sent, setSent] = useState(false),
-    [formError, setFormError] = useState("");
+    [formError, setFormError] = useState('');
   const { user, favorites, toggleFavorite, toggleCompare, compare } = useStay();
   useEffect(() => {
     let active = true;
@@ -29,7 +29,7 @@ export default function StayDetail({ id }) {
   }, [id]);
   async function submit(e) {
     e.preventDefault();
-    setFormError("");
+    setFormError('');
     setBusy(true);
     const form = new FormData(e.currentTarget);
     try {
@@ -71,19 +71,16 @@ export default function StayDetail({ id }) {
           All stays
         </Link>
         <div className="inline-actions">
-          <button
-            className="button small outline"
-            onClick={() => toggleCompare(id)}
-          >
-            {compare.includes(id) ? "Added to comparison" : "Compare stay"}
+          <button className="button small outline" onClick={() => toggleCompare(id)}>
+            {compare.includes(id) ? 'Added to comparison' : 'Compare stay'}
           </button>
           <button
             className="icon-button"
-            aria-label={saved ? "Unsave this stay" : "Save this stay"}
+            aria-label={saved ? 'Unsave this stay' : 'Save this stay'}
             aria-pressed={saved}
             onClick={() => toggleFavorite(listing)}
           >
-            <Heart fill={saved ? "currentColor" : "none"} />
+            <Heart fill={saved ? 'currentColor' : 'none'} />
           </button>
         </div>
       </div>
@@ -100,14 +97,14 @@ export default function StayDetail({ id }) {
           src={listing.photos[photo]}
           alt={
             listing.isDemo
-              ? "Illustrative interior, not an actual available property"
+              ? 'Illustrative interior, not an actual available property'
               : `${listing.title}, photo ${photo + 1}`
           }
         />
         <span>
           {listing.isDemo
-            ? "Demo stay · illustrative photo"
-            : "Owner-provided photo · not independently verified"}
+            ? 'Demo stay · illustrative photo'
+            : 'Owner-provided photo · not independently verified'}
         </span>
       </div>
       {listing.photos.length > 1 && (
@@ -143,25 +140,21 @@ export default function StayDetail({ id }) {
             </h2>
             <div className="pills">
               <span className="pill">
-                {listing.bedroomOccupants}{" "}
-                {listing.bedroomOccupants === 1 ? "person" : "people"} in your
-                bedroom
+                {listing.bedroomOccupants} {listing.bedroomOccupants === 1 ? 'person' : 'people'} in
+                your bedroom
               </span>
+              <span className="pill">{listing.householdSize} in the household</span>
               <span className="pill">
-                {listing.householdSize} in the household
-              </span>
-              <span className="pill">
-                {listing.bathrooms}{" "}
-                {listing.bathrooms === 1 ? "bathroom" : "bathrooms"}
+                {listing.bathrooms} {listing.bathrooms === 1 ? 'bathroom' : 'bathrooms'}
               </span>
             </div>
             <p style={{ marginTop: 20 }}>
               {listing.householdNotes ||
-                "Household details have not been provided. Ask the owner before arranging a visit."}
+                'Household details have not been provided. Ask the owner before arranging a visit.'}
             </p>
             <p className="fine-print" style={{ marginTop: 16 }}>
-              {listing.householdSource}. Resident identities, contact details,
-              and private routines are not published.
+              {listing.householdSource}. Resident identities, contact details, and private routines
+              are not published.
             </p>
           </section>
           <section className="detail-section">
@@ -179,16 +172,15 @@ export default function StayDetail({ id }) {
               <strong>{listing.noticeDays} days</strong>
             </div>
             <p style={{ marginTop: 20 }}>
-              {listing.houseRules || "House rules have not been provided."}
+              {listing.houseRules || 'House rules have not been provided.'}
             </p>
           </section>
           <section className="detail-section">
             <h2>Ask. Visit. Then decide.</h2>
             <p>
-              Owner verification and verified-tenant reviews are not available
-              yet. Check the property and written terms before sharing documents
-              or making a payment. StayYaar does not take deposits or
-              reservations.
+              Owner verification and verified-tenant reviews are not available yet. Check the
+              property and written terms before sharing documents or making a payment. StayYaar does
+              not take deposits or reservations.
             </p>
           </section>
         </div>
@@ -212,8 +204,7 @@ export default function StayDetail({ id }) {
           </div>
           <div className="utility-note">
             Utilities: <strong>{listing.utilities}</strong>
-            {listing.utilities !== "Included" &&
-              ". These costs are not included in the total."}
+            {listing.utilities !== 'Included' && '. These costs are not included in the total.'}
           </div>
           <div className="cost-row">
             <span>Refundable deposit*</span>
@@ -228,12 +219,12 @@ export default function StayDetail({ id }) {
             <span>{money(moveInTotal(listing))}</span>
           </div>
           <p className="fine-print">
-            Includes first month, deposit and one-time fees. *Confirm deposit
-            deductions and refund terms in writing.
+            Includes first month, deposit and one-time fees. *Confirm deposit deductions and refund
+            terms in writing.
           </p>
           {sent ? (
             <div className="success" style={{ marginTop: 25 }}>
-              Your enquiry is on its way.{" "}
+              Your enquiry is on its way.{' '}
               <Link href="/inquiries" className="text-link">
                 Follow it here
               </Link>
@@ -244,13 +235,7 @@ export default function StayDetail({ id }) {
               <h3>Let’s start a conversation.</h3>
               <label className="field">
                 Preferred move-in
-                <input
-                  required
-                  type="date"
-                  name="moveIn"
-                  min={earliest}
-                  defaultValue={earliest}
-                />
+                <input required type="date" name="moveIn" min={earliest} defaultValue={earliest} />
               </label>
               <label className="field">
                 A note for the owner
@@ -263,8 +248,8 @@ export default function StayDetail({ id }) {
                 />
               </label>
               <p className="fine-print">
-                Sending shares your name, email and message with this owner.
-                This is an enquiry, not a booking.
+                Sending shares your name, email and message with this owner. This is an enquiry, not
+                a booking.
               </p>
               {formError && (
                 <p role="alert" className="error">
@@ -272,22 +257,18 @@ export default function StayDetail({ id }) {
                 </p>
               )}
               <button className="button" disabled={busy}>
-                {busy ? "Sending…" : "Enquire about this stay"}
+                {busy ? 'Sending…' : 'Enquire about this stay'}
               </button>
             </form>
           ) : user?.id === listing.ownerId ? (
-            <Link
-              href={`/dashboard/listing?id=${id}`}
-              className="button"
-              style={{ marginTop: 20 }}
-            >
+            <Link href={`/dashboard/listing?id=${id}`} className="button" style={{ marginTop: 20 }}>
               Manage your stay
             </Link>
           ) : (
             <Link
               href={`/login?next=/stays/${id}`}
               className="button"
-              style={{ marginTop: 20, width: "100%" }}
+              style={{ marginTop: 20, width: '100%' }}
             >
               Sign in to enquire
             </Link>

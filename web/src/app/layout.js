@@ -1,37 +1,30 @@
-import {
-  Bricolage_Grotesque,
-  Instrument_Serif,
-  DM_Sans,
-} from "next/font/google";
-import Link from "next/link";
-import { Providers } from "@/components/providers";
-import Header from "@/components/header";
-import "./globals.css";
+import { Bricolage_Grotesque, Instrument_Serif, DM_Sans } from 'next/font/google';
+import Link from 'next/link';
+import { Providers } from '@/components/providers';
+import Header from '@/components/header';
+import './globals.css';
 const heading = Bricolage_Grotesque({
-  subsets: ["latin"],
-  variable: "--font-heading",
+  subsets: ['latin'],
+  variable: '--font-heading',
 });
 const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-serif",
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--font-serif',
 });
-const body = DM_Sans({ subsets: ["latin"], variable: "--font-body" });
+const body = DM_Sans({ subsets: ['latin'], variable: '--font-body' });
 export const metadata = {
   title: {
-    default: "StayYaar — Find your stay, yaar!",
-    template: "%s · StayYaar",
+    default: 'StayYaar — Find your stay, yaar!',
+    template: '%s · StayYaar',
   },
   description:
-    "Find a room, a home, and a little belonging. Explore PGs, shared rooms and rentals with clear costs and household details.",
+    'Find a room, a home, and a little belonging. Explore PGs, shared rooms and rentals with clear costs and household details.',
 };
 export default function RootLayout({ children }) {
   return (
-    <html
-      lang="en"
-      className={`${heading.variable} ${serif.variable} ${body.variable}`}
-    >
+    <html lang="en" className={`${heading.variable} ${serif.variable} ${body.variable}`}>
       <body>
         <Providers>
           <a className="skip-link" href="#main">
@@ -52,8 +45,7 @@ export default function RootLayout({ children }) {
               <a href="mailto:samikshajangid30@gmail.com">Get in touch</a>
             </div>
             <p className="footer-note">
-              Built with care. Demo properties are illustrative; no bookings or
-              payments are taken.
+              Built with care. Demo properties are illustrative; no bookings or payments are taken.
             </p>
           </footer>
         </Providers>

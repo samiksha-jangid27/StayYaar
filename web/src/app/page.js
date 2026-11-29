@@ -1,8 +1,8 @@
-import Link from "next/link";
-import Image from "next/image";
-import { Sparkles, ReceiptText, Users, Coffee, DoorOpen } from "lucide-react";
-import SearchBar from "@/components/search-bar";
-import Featured from "@/components/featured";
+import Link from 'next/link';
+import Image from 'next/image';
+import { Sparkles, ReceiptText, Users, Coffee, DoorOpen } from 'lucide-react';
+import SearchBar from '@/components/search-bar';
+import Featured from '@/components/featured';
 export default function Home() {
   return (
     <main id="main">
@@ -84,10 +84,7 @@ export default function Home() {
             <br />
             <em>Before you call it home.</em>
           </h2>
-          <p>
-            Beautiful photos are a start. The everyday details are what make a
-            place yours.
-          </p>
+          <p>Beautiful photos are a start. The everyday details are what make a place yours.</p>
           <Link href="/how-it-works" className="button">
             Meet the StayYaar way
           </Link>
@@ -98,8 +95,8 @@ export default function Home() {
             <div>
               <h3>The real monthly picture</h3>
               <p>
-                Rent, maintenance, deposit and one-time fees. Variable or
-                unknown utility costs stay clearly marked.
+                Rent, maintenance, deposit and one-time fees. Variable or unknown utility costs stay
+                clearly marked.
               </p>
             </div>
           </article>
@@ -108,8 +105,8 @@ export default function Home() {
             <div>
               <h3>Who shares your space?</h3>
               <p>
-                Same-room roommates and other housemates, shown separately. No
-                private resident details on display.
+                Same-room roommates and other housemates, shown separately. No private resident
+                details on display.
               </p>
             </div>
           </article>
@@ -118,8 +115,8 @@ export default function Home() {
             <div>
               <h3>A conversation before a commitment</h3>
               <p>
-                Ask the owner, arrange a visit, and check the details. An
-                enquiry is a conversation, never a booking.
+                Ask the owner, arrange a visit, and check the details. An enquiry is a conversation,
+                never a booking.
               </p>
             </div>
           </article>

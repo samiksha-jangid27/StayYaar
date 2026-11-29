@@ -1,2 +1,2 @@
-import { createClient } from "@stayyaar/client";
+import { createClient } from '@stayyaar/client';
 export const api = createClient();

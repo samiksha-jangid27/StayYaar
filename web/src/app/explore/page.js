@@ -1,6 +1,6 @@
-import { Suspense } from "react";
-import Explore from "./search";
-export const metadata = { title: "Find your stay" };
+import { Suspense } from 'react';
+import Explore from './search';
+export const metadata = { title: 'Find your stay' };
 export default function Page() {
   return (
     <Suspense

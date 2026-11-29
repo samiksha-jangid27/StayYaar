@@ -1,31 +1,28 @@
-"use client";
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useSearchParams, useRouter } from "next/navigation";
-import { Search } from "lucide-react";
-import { STAY_TYPES, AMENITIES, CITIES } from "@stayyaar/domain";
-import { api } from "@/lib/api";
-import ListingCard from "@/components/listing-card";
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { Search } from 'lucide-react';
+import { STAY_TYPES, AMENITIES, CITIES } from '@stayyaar/domain';
+import { api } from '@/lib/api';
+import ListingCard from '@/components/listing-card';
 function Results({ query }) {
   const [data, setData] = useState(null),
-    [error, setError] = useState("");
+    [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
     api
-      .listings(
-        Object.fromEntries(new URLSearchParams(query)),
-        controller.signal,
-      )
+      .listings(Object.fromEntries(new URLSearchParams(query)), controller.signal)
       .then(setData)
       .catch((e) => {
-        if (e.name !== "AbortError") setError(e.message);
+        if (e.name !== 'AbortError') setError(e.message);
       });
     return () => controller.abort();
   }, [query]);
   const router = useRouter();
   function page(value) {
     const p = new URLSearchParams(query);
-    p.set("page", value);
+    p.set('page', value);
     router.push(`/explore?${p}`);
   }
   if (error)
@@ -47,8 +44,8 @@ function Results({ query }) {
       <div className="results-heading">
         <p>
           <strong>
-            {data.total} {data.total === 1 ? "stay" : "stays"}
-          </strong>{" "}
+            {data.total} {data.total === 1 ? 'stay' : 'stays'}
+          </strong>{' '}
           with room for your next chapter
         </p>
         <p className="muted">Prices show known monthly costs.</p>
@@ -62,9 +59,7 @@ function Results({ query }) {
       ) : (
         <div className="empty-state">
           <h2>A little too specific?</h2>
-          <p>
-            No stays match these filters. Try a nearby city or a wider budget.
-          </p>
+          <p>No stays match these filters. Try a nearby city or a wider budget.</p>
           <Link className="button" href="/explore">
             See all stays
           </Link>
@@ -102,9 +97,9 @@ export default function Explore() {
     e.preventDefault();
     const form = new FormData(e.currentTarget),
       p = new URLSearchParams();
-    for (const [k, v] of form) if (v && k !== "amenities") p.set(k, v);
-    const amenities = form.getAll("amenities");
-    if (amenities.length) p.set("amenities", amenities.join(","));
+    for (const [k, v] of form) if (v && k !== 'amenities') p.set(k, v);
+    const amenities = form.getAll('amenities');
+    if (amenities.length) p.set('amenities', amenities.join(','));
     router.push(`/explore?${p}`);
   }
   return (
@@ -117,8 +112,8 @@ export default function Explore() {
           <em>Feel at home.</em>
         </h1>
         <p>
-          A short stay, a shared space, or a corner that’s all yours. Start with
-          what matters to you.
+          A short stay, a shared space, or a corner that’s all yours. Start with what matters to
+          you.
         </p>
       </div>
       <form key={query} onSubmit={submit} className="filters">
@@ -128,12 +123,12 @@ export default function Explore() {
             <input
               name="q"
               placeholder="City, locality, or landmark"
-              defaultValue={params.get("q") || ""}
+              defaultValue={params.get('q') || ''}
             />
           </label>
           <label className="field">
             City
-            <select name="city" defaultValue={params.get("city") || ""}>
+            <select name="city" defaultValue={params.get('city') || ''}>
               <option value="">Every city</option>
               {CITIES.map((c) => (
                 <option key={c}>{c}</option>
@@ -142,7 +137,7 @@ export default function Explore() {
           </label>
           <label className="field">
             Kind of stay
-            <select name="type" defaultValue={params.get("type") || ""}>
+            <select name="type" defaultValue={params.get('type') || ''}>
               <option value="">All stays</option>
               {STAY_TYPES.map((t) => (
                 <option key={t}>{t}</option>
@@ -157,7 +152,7 @@ export default function Explore() {
               min="1"
               max="10000000"
               placeholder="No maximum"
-              defaultValue={params.get("maxRent") || ""}
+              defaultValue={params.get('maxRent') || ''}
             />
           </label>
         </div>
@@ -166,11 +161,7 @@ export default function Explore() {
           <div className="filter-grid">
             <label className="field">
               Move-in date
-              <input
-                name="moveIn"
-                type="date"
-                defaultValue={params.get("moveIn") || ""}
-              />
+              <input name="moveIn" type="date" defaultValue={params.get('moveIn') || ''} />
             </label>
             <label className="field">
               Stay length (months)
@@ -179,7 +170,7 @@ export default function Explore() {
                 type="number"
                 min="1"
                 max="36"
-                defaultValue={params.get("months") || ""}
+                defaultValue={params.get('months') || ''}
                 placeholder="Flexible"
               />
             </label>
@@ -191,9 +182,7 @@ export default function Explore() {
                   name="amenities"
                   value={a}
                   type="checkbox"
-                  defaultChecked={(params.get("amenities") || "")
-                    .split(",")
-                    .includes(a)}
+                  defaultChecked={(params.get('amenities') || '').split(',').includes(a)}
                 />
                 {a}
               </label>
@@ -203,10 +192,7 @@ export default function Explore() {
         <div className="filter-actions">
           <label className="field">
             Sort by
-            <select
-              name="sort"
-              defaultValue={params.get("sort") || "recommended"}
-            >
+            <select name="sort" defaultValue={params.get('sort') || 'recommended'}>
               <option value="recommended">Recently added</option>
               <option value="price-asc">Monthly cost: low to high</option>
               <option value="price-desc">Monthly cost: high to low</option>

@@ -1,17 +1,17 @@
-"use client";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { DoorOpen, Heart, Menu, X } from "lucide-react";
-import { useState } from "react";
-import { useStay } from "./providers";
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { DoorOpen, Heart, Menu, X } from 'lucide-react';
+import { useState } from 'react';
+import { useStay } from './providers';
 export default function Header() {
   const { user, logout, compare } = useStay(),
     path = usePathname();
   const [open, setOpen] = useState(false);
   const nav = [
-    ["/explore", "Find a stay"],
-    ["/how-it-works", "The StayYaar way"],
-    ["/compare", `Compare${compare.length ? ` (${compare.length})` : ""}`],
+    ['/explore', 'Find a stay'],
+    ['/how-it-works', 'The StayYaar way'],
+    ['/compare', `Compare${compare.length ? ` (${compare.length})` : ''}`],
   ];
   return (
     <header className="site-header">
@@ -24,27 +24,23 @@ export default function Header() {
       <button
         className="icon-button mobile-menu"
         onClick={() => setOpen(!open)}
-        aria-label={open ? "Close menu" : "Open menu"}
+        aria-label={open ? 'Close menu' : 'Open menu'}
         aria-expanded={open}
       >
         {open ? <X /> : <Menu />}
       </button>
-      <nav className={open ? "nav open" : "nav"} aria-label="Main navigation">
+      <nav className={open ? 'nav open' : 'nav'} aria-label="Main navigation">
         {nav.map(([url, label]) => (
           <Link
             key={url}
             href={url}
             onClick={() => setOpen(false)}
-            aria-current={path === url ? "page" : undefined}
+            aria-current={path === url ? 'page' : undefined}
           >
             {label}
           </Link>
         ))}
-        <Link
-          href="/saved"
-          onClick={() => setOpen(false)}
-          className="saved-nav"
-        >
+        <Link href="/saved" onClick={() => setOpen(false)} className="saved-nav">
           <Heart size={17} /> Saved
         </Link>
         {user ? (
@@ -52,7 +48,7 @@ export default function Header() {
             <Link href="/inquiries" onClick={() => setOpen(false)}>
               Enquiries
             </Link>
-            {user.role === "owner" && (
+            {user.role === 'owner' && (
               <Link href="/dashboard" onClick={() => setOpen(false)}>
                 Owner studio
               </Link>
@@ -62,11 +58,7 @@ export default function Header() {
             </button>
           </>
         ) : (
-          <Link
-            href="/login"
-            onClick={() => setOpen(false)}
-            className="button small outline"
-          >
+          <Link href="/login" onClick={() => setOpen(false)} className="button small outline">
             Come on in
           </Link>
         )}

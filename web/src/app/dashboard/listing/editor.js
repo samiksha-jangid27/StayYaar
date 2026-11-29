@@ -1,28 +1,23 @@
-"use client";
-import { useEffect, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
-import Link from "next/link";
-import {
-  listingSchema,
-  listingInput,
-  STAY_TYPES,
-  AMENITIES,
-} from "@stayyaar/domain";
-import { api } from "@/lib/api";
-import AccountGate from "@/components/account-gate";
-import { useStay } from "@/components/providers";
+'use client';
+import { useEffect, useState } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { listingSchema, listingInput, STAY_TYPES, AMENITIES } from '@stayyaar/domain';
+import { api } from '@/lib/api';
+import AccountGate from '@/components/account-gate';
+import { useStay } from '@/components/providers';
 const empty = {
-  title: "",
-  description: "",
-  city: "",
-  locality: "",
-  type: "Private room",
-  rent: "",
+  title: '',
+  description: '',
+  city: '',
+  locality: '',
+  type: 'Private room',
+  rent: '',
   maintenance: 0,
   deposit: 0,
   oneTimeFee: 0,
-  utilities: "Not provided",
-  availableFrom: "",
+  utilities: 'Not provided',
+  availableFrom: '',
   minStayMonths: 1,
   noticeDays: 30,
   amenities: [],
@@ -30,38 +25,38 @@ const empty = {
   bedroomOccupants: 1,
   householdSize: 1,
   bathrooms: 1,
-  householdNotes: "",
-  houseRules: "",
-  status: "draft",
+  householdNotes: '',
+  houseRules: '',
+  status: 'draft',
 };
 function Form({ initial, id }) {
-  const [error, setError] = useState(""),
+  const [error, setError] = useState(''),
     [fields, setFields] = useState([]),
     [busy, setBusy] = useState(false),
     router = useRouter(),
     { notify } = useStay();
   async function submit(e) {
     e.preventDefault();
-    setError("");
+    setError('');
     setFields([]);
     const form = new FormData(e.currentTarget),
       raw = Object.fromEntries(form);
-    raw.amenities = form.getAll("amenities");
+    raw.amenities = form.getAll('amenities');
     raw.photos = raw.photos
-      .split("\n")
+      .split('\n')
       .map((v) => v.trim())
       .filter(Boolean);
     const parsed = listingSchema.safeParse(raw);
     if (!parsed.success) {
-      setError("Please check the listing details.");
+      setError('Please check the listing details.');
       setFields(parsed.error.issues.map((i) => i.message));
       return;
     }
     setBusy(true);
     try {
       await api.saveListing(parsed.data, id);
-      notify(id ? "Stay updated." : "Your stay has been added.");
-      router.push("/dashboard");
+      notify(id ? 'Stay updated.' : 'Your stay has been added.');
+      router.push('/dashboard');
     } catch (e) {
       setError(e.message);
       setFields((e.fields || []).map((f) => f.message));
@@ -69,16 +64,11 @@ function Form({ initial, id }) {
       setBusy(false);
     }
   }
-  function input(name, label, type = "text", extra = {}) {
+  function input(name, label, type = 'text', extra = {}) {
     return (
       <label className="field" key={name}>
         {label}
-        <input
-          name={name}
-          type={type}
-          defaultValue={initial[name]}
-          {...extra}
-        />
+        <input name={name} type={type} defaultValue={initial[name]} {...extra} />
       </label>
     );
   }
@@ -97,8 +87,8 @@ function Form({ initial, id }) {
               defaultValue={initial.title}
             />
           </label>
-          {input("city", "City", "text", { required: true, maxLength: 60 })}
-          {input("locality", "Neighbourhood / locality", "text", {
+          {input('city', 'City', 'text', { required: true, maxLength: 60 })}
+          {input('locality', 'Neighbourhood / locality', 'text', {
             required: true,
             maxLength: 100,
           })}
@@ -133,12 +123,12 @@ function Form({ initial, id }) {
             <textarea
               name="photos"
               required
-              defaultValue={initial.photos.join("\n")}
+              defaultValue={initial.photos.join('\n')}
               placeholder="https://your-photo-host.example/room.jpg"
             />
             <small>
-              1–6 HTTPS URLs. Only use photos you have permission to publish. Do
-              not include people or private documents.
+              1–6 HTTPS URLs. Only use photos you have permission to publish. Do not include people
+              or private documents.
             </small>
           </label>
         </div>
@@ -146,22 +136,22 @@ function Form({ initial, id }) {
       <section className="form-section">
         <h2>Every cost, out in the open.</h2>
         <div className="form-grid">
-          {input("rent", "Base monthly rent (₹)", "number", {
+          {input('rent', 'Base monthly rent (₹)', 'number', {
             required: true,
             min: 1,
             max: 10000000,
           })}
-          {input("maintenance", "Monthly maintenance (₹)", "number", {
+          {input('maintenance', 'Monthly maintenance (₹)', 'number', {
             required: true,
             min: 0,
             max: 10000000,
           })}
-          {input("deposit", "Refundable deposit (₹)", "number", {
+          {input('deposit', 'Refundable deposit (₹)', 'number', {
             required: true,
             min: 0,
             max: 10000000,
           })}
-          {input("oneTimeFee", "One-time fees (₹)", "number", {
+          {input('oneTimeFee', 'One-time fees (₹)', 'number', {
             required: true,
             min: 0,
             max: 10000000,
@@ -174,8 +164,7 @@ function Form({ initial, id }) {
               <option>Metered separately</option>
             </select>
             <small>
-              Do not select included unless all utilities are included in the
-              stated costs.
+              Do not select included unless all utilities are included in the stated costs.
             </small>
           </label>
         </div>
@@ -183,22 +172,22 @@ function Form({ initial, id }) {
       <section className="form-section">
         <h2>Sharing, without the guesswork.</h2>
         <p className="fine-print" style={{ marginBottom: 20 }}>
-          Counts include the incoming resident. Describe the household without
-          names, phone numbers, precise routines, or other residents’ private
-          information. These details will be labelled owner-provided.
+          Counts include the incoming resident. Describe the household without names, phone numbers,
+          precise routines, or other residents’ private information. These details will be labelled
+          owner-provided.
         </p>
         <div className="form-grid">
-          {input("bedroomOccupants", "People per bedroom", "number", {
+          {input('bedroomOccupants', 'People per bedroom', 'number', {
             required: true,
             min: 1,
             max: 10,
           })}
-          {input("householdSize", "Total people in the home", "number", {
+          {input('householdSize', 'Total people in the home', 'number', {
             required: true,
             min: 1,
             max: 30,
           })}
-          {input("bathrooms", "Bathrooms", "number", {
+          {input('bathrooms', 'Bathrooms', 'number', {
             required: true,
             min: 1,
             max: 15,
@@ -213,24 +202,20 @@ function Form({ initial, id }) {
           </label>
           <label className="field full">
             House rules
-            <textarea
-              name="houseRules"
-              maxLength={1000}
-              defaultValue={initial.houseRules}
-            />
+            <textarea name="houseRules" maxLength={1000} defaultValue={initial.houseRules} />
           </label>
         </div>
       </section>
       <section className="form-section">
         <h2>The practical details</h2>
         <div className="form-grid">
-          {input("availableFrom", "Available from", "date", { required: true })}
-          {input("minStayMonths", "Minimum stay (months)", "number", {
+          {input('availableFrom', 'Available from', 'date', { required: true })}
+          {input('minStayMonths', 'Minimum stay (months)', 'number', {
             required: true,
             min: 1,
             max: 36,
           })}
-          {input("noticeDays", "Notice period (days)", "number", {
+          {input('noticeDays', 'Notice period (days)', 'number', {
             required: true,
             min: 0,
             max: 180,
@@ -264,7 +249,7 @@ function Form({ initial, id }) {
       )}
       <div className="inline-actions">
         <button className="button" disabled={busy}>
-          {busy ? "Saving your stay…" : "Save listing"}
+          {busy ? 'Saving your stay…' : 'Save listing'}
         </button>
         <Link href="/dashboard" className="text-link">
           Cancel
@@ -275,7 +260,7 @@ function Form({ initial, id }) {
 }
 function Loader({ id }) {
   const [listing, setListing] = useState(null),
-    [error, setError] = useState("");
+    [error, setError] = useState('');
   useEffect(() => {
     if (id)
       api
@@ -294,7 +279,7 @@ function Loader({ id }) {
 }
 export default function Editor() {
   const params = useSearchParams(),
-    id = params.get("id");
+    id = params.get('id');
   return (
     <main id="main" className="container content-page editor">
       <AccountGate owner>
@@ -303,15 +288,14 @@ export default function Editor() {
             Owner studio
           </Link>
           <h1>
-            {id ? "A little" : "A new"}{" "}
-            <em>{id ? "refresh." : "open door."}</em>
+            {id ? 'A little' : 'A new'} <em>{id ? 'refresh.' : 'open door.'}</em>
           </h1>
           <p>
-            Clear details help people make a confident decision. Listing a
-            property does not make it verified.
+            Clear details help people make a confident decision. Listing a property does not make it
+            verified.
           </p>
         </div>
-        <Loader key={id || "new"} id={id} />
+        <Loader key={id || 'new'} id={id} />
       </AccountGate>
     </main>
   );

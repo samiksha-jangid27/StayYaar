@@ -1,7 +1,7 @@
-"use client";
-import Link from "next/link";
-import { useStay } from "@/components/providers";
-import ListingCard from "@/components/listing-card";
+'use client';
+import Link from 'next/link';
+import { useStay } from '@/components/providers';
+import ListingCard from '@/components/listing-card';
 export default function Saved() {
   const { user, loading, favorites } = useStay();
   return (

@@ -1,14 +1,14 @@
-"use client";
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { api } from "@/lib/api";
-import { useStay } from "@/components/providers";
-import AccountGate from "@/components/account-gate";
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { api } from '@/lib/api';
+import { useStay } from '@/components/providers';
+import AccountGate from '@/components/account-gate';
 function Inbox() {
   const { user, notify } = useStay(),
     [inquiries, setInquiries] = useState(null),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState("");
+    [error, setError] = useState(''),
+    [busy, setBusy] = useState('');
   useEffect(() => {
     if (user)
       api
@@ -20,14 +20,12 @@ function Inbox() {
     setBusy(id);
     try {
       await api.updateInquiry(id, status);
-      setInquiries((previous) =>
-        previous.map((i) => (i.id === id ? { ...i, status } : i)),
-      );
-      notify("Enquiry updated.");
+      setInquiries((previous) => previous.map((i) => (i.id === id ? { ...i, status } : i)));
+      notify('Enquiry updated.');
     } catch (e) {
       setError(e.message);
     } finally {
-      setBusy("");
+      setBusy('');
     }
   }
   return (
@@ -38,8 +36,8 @@ function Inbox() {
           Your <em>enquiries.</em>
         </h1>
         <p>
-          An accepted enquiry means the owner is open to talking. It is not a
-          reservation, tenancy, or payment confirmation.
+          An accepted enquiry means the owner is open to talking. It is not a reservation, tenancy,
+          or payment confirmation.
         </p>
       </div>
       {error && (
@@ -56,35 +54,33 @@ function Inbox() {
                 <Link href={`/stays/${i.listingId}`}>{i.title}</Link>
               </h3>
               <p className="fine-print">
-                {i.direction === "received"
-                  ? `From ${i.senderName}`
-                  : "Sent to owner"}{" "}
-                · Preferred move-in: {i.moveIn}
+                {i.direction === 'received' ? `From ${i.senderName}` : 'Sent to owner'} · Preferred
+                move-in: {i.moveIn}
               </p>
               <blockquote>{i.message}</blockquote>
-              {i.direction === "received" && (
+              {i.direction === 'received' && (
                 <p className="fine-print">
-                  Reply directly:{" "}
+                  Reply directly:{' '}
                   <a className="text-link" href={`mailto:${i.senderEmail}`}>
                     {i.senderEmail}
                   </a>
                 </p>
               )}
-              {i.status === "pending" && (
+              {i.status === 'pending' && (
                 <div className="inline-actions">
-                  {i.direction === "received" ? (
+                  {i.direction === 'received' ? (
                     <>
                       <button
                         className="button small"
                         disabled={busy === i.id}
-                        onClick={() => update(i.id, "accepted")}
+                        onClick={() => update(i.id, 'accepted')}
                       >
                         Accept conversation
                       </button>
                       <button
                         className="button small outline"
                         disabled={busy === i.id}
-                        onClick={() => update(i.id, "declined")}
+                        onClick={() => update(i.id, 'declined')}
                       >
                         Decline
                       </button>
@@ -93,7 +89,7 @@ function Inbox() {
                     <button
                       className="button small outline"
                       disabled={busy === i.id}
-                      onClick={() => update(i.id, "cancelled")}
+                      onClick={() => update(i.id, 'cancelled')}
                     >
                       Cancel enquiry
                     </button>

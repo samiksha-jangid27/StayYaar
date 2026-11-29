@@ -1,33 +1,31 @@
-"use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
-import { useStay } from "@/components/providers";
+'use client';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { api } from '@/lib/api';
+import { useStay } from '@/components/providers';
 export default function Login() {
-  const [mode, setMode] = useState("login"),
+  const [mode, setMode] = useState('login'),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [email, setEmail] = useState(""),
-    [password, setPassword] = useState("");
+    [error, setError] = useState(''),
+    [email, setEmail] = useState(''),
+    [password, setPassword] = useState('');
   const { signedIn } = useStay(),
     router = useRouter();
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
-    setError("");
+    setError('');
     const data = Object.fromEntries(new FormData(e.currentTarget));
     try {
-      const { user } = await (mode === "login"
-        ? api.login(data)
-        : api.register(data));
+      const { user } = await (mode === 'login' ? api.login(data) : api.register(data));
       await signedIn(user);
-      const next = new URLSearchParams(window.location.search).get("next");
+      const next = new URLSearchParams(window.location.search).get('next');
       router.push(
-        next && next.startsWith("/") && !next.startsWith("//")
+        next && next.startsWith('/') && !next.startsWith('//')
           ? next
-          : user.role === "owner"
-            ? "/dashboard"
-            : "/saved",
+          : user.role === 'owner'
+            ? '/dashboard'
+            : '/saved',
       );
     } catch (error) {
       setError(error.message);
@@ -36,10 +34,10 @@ export default function Login() {
     }
   }
   function demo(role) {
-    setMode("login");
+    setMode('login');
     setEmail(`${role}@stayyaar.demo`);
-    setPassword("StayYaarDemo!2026");
-    setError("");
+    setPassword('StayYaarDemo!2026');
+    setError('');
   }
   return (
     <main id="main" className="container">
@@ -52,56 +50,42 @@ export default function Login() {
             <em>There’s room for you.</em>
           </h1>
           <p>
-            Keep your favourites close, meet the practical details, and start a
-            conversation about your next home.
+            Keep your favourites close, meet the practical details, and start a conversation about
+            your next home.
           </p>
         </section>
         <section className="auth-card">
-          <div
-            className="tab-buttons"
-            role="tablist"
-            aria-label="Account access"
-          >
+          <div className="tab-buttons" role="tablist" aria-label="Account access">
             <button
               role="tab"
-              aria-selected={mode === "login"}
+              aria-selected={mode === 'login'}
               onClick={() => {
-                setMode("login");
-                setError("");
+                setMode('login');
+                setError('');
               }}
             >
               Sign in
             </button>
             <button
               role="tab"
-              aria-selected={mode === "register"}
+              aria-selected={mode === 'register'}
               onClick={() => {
-                setMode("register");
-                setError("");
+                setMode('register');
+                setError('');
               }}
             >
               Create account
             </button>
           </div>
-          <h2>
-            {mode === "login" ? "Good to see you." : "Make yourself at home."}
-          </h2>
+          <h2>{mode === 'login' ? 'Good to see you.' : 'Make yourself at home.'}</h2>
           <p className="muted">
-            {mode === "login"
-              ? "Your shortlist is waiting."
-              : "A few details, and you’re in."}
+            {mode === 'login' ? 'Your shortlist is waiting.' : 'A few details, and you’re in.'}
           </p>
           <form className="form-stack" onSubmit={submit}>
-            {mode === "register" && (
+            {mode === 'register' && (
               <label className="field">
                 Your name
-                <input
-                  name="name"
-                  autoComplete="name"
-                  required
-                  minLength={2}
-                  maxLength={80}
-                />
+                <input name="name" autoComplete="name" required minLength={2} maxLength={80} />
               </label>
             )}
             <label className="field">
@@ -121,21 +105,17 @@ export default function Login() {
                 name="password"
                 type="password"
                 required
-                minLength={mode === "register" ? 12 : 1}
+                minLength={mode === 'register' ? 12 : 1}
                 maxLength={128}
-                autoComplete={
-                  mode === "register" ? "new-password" : "current-password"
-                }
+                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-              {mode === "register" && (
-                <small>
-                  At least 12 characters. A memorable passphrase works well.
-                </small>
+              {mode === 'register' && (
+                <small>At least 12 characters. A memorable passphrase works well.</small>
               )}
             </label>
-            {mode === "register" && (
+            {mode === 'register' && (
               <label className="field">
                 I’m here to
                 <select name="role">
@@ -150,29 +130,24 @@ export default function Login() {
               </p>
             )}
             <button className="button" disabled={busy}>
-              {busy
-                ? "Opening the door…"
-                : mode === "login"
-                  ? "Sign in"
-                  : "Create my account"}
+              {busy ? 'Opening the door…' : mode === 'login' ? 'Sign in' : 'Create my account'}
             </button>
             <p className="fine-print">
-              We store your account details and saved stays. Your name and email
-              are shared with an owner only when you send them an enquiry.
-              Account deletion and password recovery are not yet self-service;
-              use the contact link for help.
+              We store your account details and saved stays. Your name and email are shared with an
+              owner only when you send them an enquiry. Account deletion and password recovery are
+              not yet self-service; use the contact link for help.
             </p>
           </form>
           <div className="demo-box">
             <strong>Just exploring the project?</strong>
             <p>
-              Demo accounts share public sample data. Do not enter personal
-              information in a demo enquiry.
+              Demo accounts share public sample data. Do not enter personal information in a demo
+              enquiry.
             </p>
-            <button type="button" onClick={() => demo("guest")}>
+            <button type="button" onClick={() => demo('guest')}>
               Fill guest demo
             </button>
-            <button type="button" onClick={() => demo("owner")}>
+            <button type="button" onClick={() => demo('owner')}>
               Fill owner demo
             </button>
           </div>

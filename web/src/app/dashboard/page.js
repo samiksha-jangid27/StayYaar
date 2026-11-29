@@ -1,16 +1,16 @@
-"use client";
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { money, monthlyTotal } from "@stayyaar/domain";
-import { api } from "@/lib/api";
-import { useStay } from "@/components/providers";
-import AccountGate from "@/components/account-gate";
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { money, monthlyTotal } from '@stayyaar/domain';
+import { api } from '@/lib/api';
+import { useStay } from '@/components/providers';
+import AccountGate from '@/components/account-gate';
 function Studio() {
   const { user } = useStay(),
     [listings, setListings] = useState(null),
-    [error, setError] = useState("");
+    [error, setError] = useState('');
   useEffect(() => {
-    if (user?.role === "owner")
+    if (user?.role === 'owner')
       api
         .ownerListings()
         .then((r) => setListings(r.listings))
@@ -43,15 +43,11 @@ function Studio() {
               <p>Total stays</p>
             </div>
             <div className="stat-box">
-              <strong>
-                {listings.filter((l) => l.status === "published").length}
-              </strong>
+              <strong>{listings.filter((l) => l.status === 'published').length}</strong>
               <p>Published</p>
             </div>
             <div className="stat-box">
-              <strong>
-                {listings.filter((l) => l.status === "draft").length}
-              </strong>
+              <strong>{listings.filter((l) => l.status === 'draft').length}</strong>
               <p>Drafts</p>
             </div>
           </div>
@@ -66,10 +62,7 @@ function Studio() {
                     {l.locality}, {l.city} · {money(monthlyTotal(l))}/month
                   </p>
                 </div>
-                <Link
-                  className="button small outline"
-                  href={`/dashboard/listing?id=${l.id}`}
-                >
+                <Link className="button small outline" href={`/dashboard/listing?id=${l.id}`}>
                   Edit stay
                 </Link>
               </article>
@@ -77,10 +70,7 @@ function Studio() {
           ) : (
             <div className="empty-state">
               <h2>Your first open door.</h2>
-              <p>
-                Add a stay with photos, clear costs and honest household
-                details.
-              </p>
+              <p>Add a stay with photos, clear costs and honest household details.</p>
             </div>
           )}
         </>

@@ -1,41 +1,34 @@
-"use client";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+'use client';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import { useRouter } from 'next/navigation';
+import { api } from '@/lib/api';
 const Context = createContext(null);
 const subscribe = (callback) => {
-  window.addEventListener("stayyaar:compare", callback);
-  window.addEventListener("storage", callback);
+  window.addEventListener('stayyaar:compare', callback);
+  window.addEventListener('storage', callback);
   return () => {
-    window.removeEventListener("stayyaar:compare", callback);
-    window.removeEventListener("storage", callback);
+    window.removeEventListener('stayyaar:compare', callback);
+    window.removeEventListener('storage', callback);
   };
 };
 const snapshot = () => {
   try {
-    return localStorage.getItem("stayyaar:compare") || "[]";
+    return localStorage.getItem('stayyaar:compare') || '[]';
   } catch {
-    return "[]";
+    return '[]';
   }
 };
 export function Providers({ children }) {
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(true),
     [favorites, setFavorites] = useState([]),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState('');
   const router = useRouter();
-  const rawCompare = useSyncExternalStore(subscribe, snapshot, () => "[]");
+  const rawCompare = useSyncExternalStore(subscribe, snapshot, () => '[]');
   let compare = [];
   try {
     const parsed = JSON.parse(rawCompare);
-    if (Array.isArray(parsed))
-      compare = parsed.filter((v) => typeof v === "string").slice(0, 3);
+    if (Array.isArray(parsed)) compare = parsed.filter((v) => typeof v === 'string').slice(0, 3);
   } catch {}
   useEffect(() => {
     let active = true;
@@ -50,7 +43,7 @@ export function Providers({ children }) {
       })
       .catch((error) => {
         if (active && error.status !== 401)
-          setNotice("The server is unavailable. Please try again shortly.");
+          setNotice('The server is unavailable. Please try again shortly.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -61,7 +54,7 @@ export function Providers({ children }) {
   }, []);
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(""), 6000);
+    const timer = setTimeout(() => setNotice(''), 6000);
     return () => clearTimeout(timer);
   }, [notice]);
   async function signedIn(user) {
@@ -74,16 +67,14 @@ export function Providers({ children }) {
       await api.logout();
       setUser(null);
       setFavorites([]);
-      router.push("/");
+      router.push('/');
     } catch (error) {
       setNotice(error.message);
     }
   }
   async function toggleFavorite(listing) {
     if (!user) {
-      router.push(
-        `/login?next=${encodeURIComponent(window.location.pathname)}`,
-      );
+      router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
     const saved = favorites.some((l) => l.id === listing.id);
@@ -92,12 +83,10 @@ export function Providers({ children }) {
       setFavorites((previous) =>
         saved
           ? previous.filter((l) => l.id !== listing.id)
-          : [listing, ...previous],
+          : [listing, ...previous.filter((l) => l.id !== listing.id)],
       );
       setNotice(
-        saved
-          ? "Removed from your saved stays."
-          : "Stay saved. Find it in your shortlist.",
+        saved ? 'Removed from your saved stays.' : 'Stay saved. Find it in your shortlist.',
       );
     } catch (error) {
       setNotice(error.message);
@@ -105,21 +94,17 @@ export function Providers({ children }) {
   }
   function toggleCompare(id) {
     if (!compare.includes(id) && compare.length >= 3) {
-      setNotice("Compare up to three stays. Remove one to add another.");
+      setNotice('Compare up to three stays. Remove one to add another.');
       return;
     }
     try {
       localStorage.setItem(
-        "stayyaar:compare",
-        JSON.stringify(
-          compare.includes(id)
-            ? compare.filter((v) => v !== id)
-            : [...compare, id],
-        ),
+        'stayyaar:compare',
+        JSON.stringify(compare.includes(id) ? compare.filter((v) => v !== id) : [...compare, id]),
       );
-      window.dispatchEvent(new Event("stayyaar:compare"));
+      window.dispatchEvent(new Event('stayyaar:compare'));
     } catch {
-      setNotice("Your browser could not save the comparison.");
+      setNotice('Your browser could not save the comparison.');
     }
   }
   return (
@@ -140,7 +125,7 @@ export function Providers({ children }) {
       {notice && (
         <div className="toast" role="status">
           {notice}
-          <button aria-label="Dismiss message" onClick={() => setNotice("")}>
+          <button aria-label="Dismiss message" onClick={() => setNotice('')}>
             ×
           </button>
         </div>

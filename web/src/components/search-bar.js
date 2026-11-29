@@ -1,14 +1,12 @@
-"use client";
-import { useRouter } from "next/navigation";
-import { MapPin, Search } from "lucide-react";
+'use client';
+import { useRouter } from 'next/navigation';
+import { MapPin, Search } from 'lucide-react';
 export default function SearchBar() {
   const router = useRouter();
   function submit(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    router.push(
-      `/explore?${new URLSearchParams([...form.entries()].filter(([, v]) => v))}`,
-    );
+    router.push(`/explore?${new URLSearchParams([...form.entries()].filter(([, v]) => v))}`);
   }
   return (
     <form className="hero-search" onSubmit={submit}>

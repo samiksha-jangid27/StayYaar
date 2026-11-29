@@ -142,7 +142,7 @@ select {
 .nav > a:not(.button) {
   padding-block: 8px;
 }
-.nav a[aria-current="page"] {
+.nav a[aria-current='page'] {
   color: var(--blue);
 }
 .nav a:hover {
@@ -556,7 +556,7 @@ select {
   display: grid;
   place-items: center;
 }
-.compare-button[aria-pressed="true"] {
+.compare-button[aria-pressed='true'] {
   color: var(--blue);
   border-color: var(--blue);
   background: #edf0ff;
@@ -970,7 +970,7 @@ select {
   height: 65px;
   width: 85px;
 }
-.photo-thumbs button[aria-pressed="true"] {
+.photo-thumbs button[aria-pressed='true'] {
   border-color: var(--blue);
 }
 .photo-thumbs img {
@@ -1024,7 +1024,7 @@ select {
   border-bottom: 2px solid transparent;
   font-weight: 600;
 }
-.tab-buttons button[aria-selected="true"] {
+.tab-buttons button[aria-selected='true'] {
   color: var(--blue);
   border-bottom-color: var(--blue);
 }
@@ -1184,7 +1184,7 @@ select {
 .comparison-table th {
   font-weight: 600;
 }
-.comparison-table th[scope="row"] {
+.comparison-table th[scope='row'] {
   background: #f6f4ed;
   min-width: 150px;
 }
@@ -1507,7 +1507,7 @@ select {
   }
   .sun-shape {
     height: 96%;
-    width: 100%;
+    width: 90%;
   }
   .floating-note {
     left: 0;

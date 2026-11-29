@@ -1,18 +1,18 @@
-"use client";
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
-import ListingCard from "./listing-card";
+'use client';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import ListingCard from './listing-card';
 export default function Featured() {
   const [data, setData] = useState(null),
-    [error, setError] = useState("");
+    [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
     api
       .listings({ limit: 3 }, controller.signal)
       .then(setData)
       .catch((error) => {
-        if (error.name !== "AbortError")
-          setError("We couldn’t load the stays. Please refresh to try again.");
+        if (error.name !== 'AbortError')
+          setError('We couldn’t load the stays. Please refresh to try again.');
       });
     return () => controller.abort();
   }, []);

@@ -1,6 +1,6 @@
-import { Suspense } from "react";
-import Editor from "./editor";
-export const metadata = { title: "Manage your stay" };
+import { Suspense } from 'react';
+import Editor from './editor';
+export const metadata = { title: 'Manage your stay' };
 export default function Page() {
   return (
     <Suspense
