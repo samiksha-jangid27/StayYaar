@@ -278,7 +278,7 @@ select {
 }
 .sun-shape {
   position: absolute;
-  width: 105%;
+  width: 90%;
   height: 93%;
   background: var(--honey);
   border-radius: 44% 53% 41% 46%;
