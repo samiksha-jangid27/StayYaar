@@ -1,0 +1,17 @@
+{
+  "name": "stayyaar", "version": "1.0.0", "private": true,
+  "workspaces": ["web", "api", "mobile", "packages/*"],
+  "engines": {"node": ">=22.18.0"},
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w @stayyaar/api\" \"npm run dev -w @stayyaar/web\"",
+    "dev:api": "npm run dev -w @stayyaar/api",
+    "dev:mobile": "npm run start -w @stayyaar/mobile",
+    "db:seed": "npm run seed -w @stayyaar/api",
+    "test": "node --test api/test/*.test.js packages/domain/test/*.test.js",
+    "lint": "eslint api packages mobile scripts && npm run lint -w @stayyaar/web",
+    "build": "npm run build -w @stayyaar/web",
+    "build:mobile": "npm run export -w @stayyaar/mobile",
+    "check": "npm run lint && npm test && npm run build && npm run build:mobile"
+  },
+  "devDependencies": {"concurrently": "^9.2.1", "eslint": "^9.39.5", "@eslint/js": "^9.39.5", "globals": "^16.5.0", "supertest": "^7.2.2"}
+}

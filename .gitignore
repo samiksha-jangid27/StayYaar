@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+!.env.*.example
+.next/
+.expo/
+dist/
+coverage/
+*.sqlite*
+.DS_Store
+*.log
+mobile/ios/
+mobile/android/
+artifacts/
