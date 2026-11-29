@@ -1,53 +1,93 @@
 # StayYaar
 
-Find your stay, yaar!
+**Find your stay, yaar!** A JavaScript accommodation discovery product for students, professionals, people relocating, and anyone looking for a temporary home.
 
-StayYaar is a student-first accommodation discovery platform
-for finding PGs, hostels, and rental rooms.
+StayYaar puts the practical details next to the photos: known monthly costs, deposits, extra utilities, bedroom occupancy, household size, and owner-provided house rules. A Next.js website and a native Expo application use the same Express API and SQLite database.
 
-## The problem
+![StayYaar website](docs/images/website-desktop.jpg)
 
-Finding accommodation near a college often means dealing with
-scattered information, unclear pricing, outdated listings, and
-uncertainty about what a property actually offers.
+## What you can use today
 
-StayYaar aims to make that information easier to discover,
-understand, and compare.
+- Search published stays by city, locality, type, known monthly budget, availability, minimum stay, and amenities. Sort and paginate results; share the web search URL.
+- Inspect photos, itemised costs, notice periods, same-bedroom occupancy, and the wider household.
+- Create seeker or owner accounts. Save favourites across clients and compare up to three stays.
+- Send an enquiry and track it. Owners can accept or decline a conversation; senders can cancel a pending enquiry.
+- Create, edit, publish, draft, and archive properties in the owner studio on **both clients**.
+- Use responsive web layouts, keyboard-accessible controls, and reduced-motion-aware entrance animations.
 
-## Who it is for
+**This is a working discovery and enquiry release, not a production housing marketplace.** No booking, payment, independent verification, verified-tenant reviews, AI matching, or real property inventory is claimed. Those require additional product and operational work. [See the release boundaries and next milestones](docs/ROADMAP.md).
 
-- Students looking for accommodation near their college.
-- Property owners who want to present their accommodation clearly.
-- Working professionals looking for nearby stays in future releases.
+## Run locally
 
-## Initial scope
+Use Node **22.18+** (Node 22 LTS is the CI baseline) and npm 10+. No database service, cloud account, or secret key is required locally.
 
-The first version will focus on one college area and a small
-set of sample listings.
+```bash
+git clone https://github.com/samiksha-jangid27/StayYaar.git
+cd StayYaar
+# Until the pull request is merged:
+git switch codex/stayyaar-platform
+npm ci
+npm run db:seed
+npm run dev
+```
 
-Users will be able to:
+Open **http://localhost:3000**. The API runs at **http://localhost:4000/api**. The development database is `api/data/stayyaar.sqlite` and is ignored by Git. Seeding is explicit, idempotent, and disabled when `NODE_ENV=production`.
 
-- Browse accommodation listings.
-- Filter by rent, accommodation type, and selected amenities.
-- View property photos, amenities, location, and pricing details.
-- See rent and additional charges separately.
-- Find an owner's contact information.
+If your macOS environment cannot create native file watchers, use `npm run dev:poll`. Production preview is also available with `npm run build` followed by `npm run preview`.
 
-## Future directions
+### Mobile application
 
-Potential additions include owner-managed listings, a defined
-verification process, tenant reviews, property comparisons,
-roommate discovery, and AI-assisted search.
+```bash
+# Keep the API running. In another terminal:
+npm run dev:mobile
+```
 
-These features will be considered after the basic discovery
-experience works reliably.
+Use the Expo CLI’s `i` / `a` options with an installed simulator or emulator, or open with a compatible Expo Go installation. This project uses **Expo SDK 58**; the client must support that SDK. A signed development build is another option; see [mobile setup](docs/DEVELOPMENT.md#mobile-on-a-physical-phone).
 
-## Project status
+For a **physical phone**, copy `mobile/.env.example` to `mobile/.env` and replace `localhost` with your computer’s LAN address. Both devices must reach the API on the same network. Restart Expo after changing environment variables. Use HTTPS for any API outside a trusted local development network.
 
-Planning stage. The features above describe the intended
-product and are not implemented yet.
+`npm run build:mobile` exports iOS and Android Hermes bundles and a web build to `mobile/dist`. **These exports are not signed `.ipa` or `.apk` binaries.** Device testing and store distribution require platform tooling and signing.
 
-## Development approach
+### Demo accounts
 
-StayYaar is being developed incrementally, with focused commits,
-documented decisions, and validation as features are introduced.
+| Account | Email                 | Password            |
+| ------- | --------------------- | ------------------- |
+| Guest   | `guest@stayyaar.demo` | `StayYaarDemo!2026` |
+| Owner   | `owner@stayyaar.demo` | `StayYaarDemo!2026` |
+
+Six illustrative stays are seeded across Bengaluru, Delhi, Jaipur, and Pune. Photos do not represent actual available properties. Do not put personal information in demo enquiries, and never deploy the seeded database as real inventory.
+
+## Repository map
+
+```text
+web/                 Next.js App Router website
+mobile/              Expo / React Native app for iOS and Android
+api/                 Express API, SQL schema, seed and integration tests
+packages/domain/     Shared Zod validation and cost calculations
+packages/client/     Shared HTTP client, cookie and bearer session contracts
+docs/                Architecture, API, setup, validation and roadmap
+scripts/             Development and smoke-check utilities
+```
+
+Read [architecture](docs/ARCHITECTURE.md) for the tradeoffs and access model, [API reference](docs/API.md) for endpoint contracts, and [development](docs/DEVELOPMENT.md) for environments and commands.
+
+## Validation
+
+```bash
+npm run check          # lint, automated tests, Next production build, all Expo exports
+npm run format:check   # formatting
+npm run smoke          # checks a running API and website
+npm audit              # dependency advisory check
+```
+
+The test suite covers pricing boundaries, calendar dates, login/logout and expiry, ownership, private favourites and enquiries, state transitions, auth throttling, durable SQLite storage, and shared-client contracts. CI runs the checks on pull requests and pushes.
+
+[Recorded validation](docs/VALIDATION.md) distinguishes executed checks from device and deployment work still needed. There are no fabricated performance, user-count, uptime, or model-accuracy claims.
+
+## Learning the project
+
+Walk one feature from screen to API to SQL and back before adding another. [The project tour](docs/PROJECT_TOUR.md) explains the decisions and suggests exercises to help you discuss the implementation with confidence in interviews.
+
+## Visual assets
+
+The Open Door hero is an AI-generated concept image made for this project. Demo interiors are loaded from Unsplash image URLs recorded in `api/src/seed.js`; they are illustrative, not property evidence. The brand icon is SVG. Web typography uses Bricolage Grotesque, Instrument Serif, and DM Sans through Next Font. Native screens currently use platform fonts.
