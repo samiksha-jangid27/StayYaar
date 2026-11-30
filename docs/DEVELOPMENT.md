@@ -25,6 +25,10 @@ Use the root lockfile; do not create workspace lockfiles. Runtime `.env` files, 
 
 The API uses `nodemon --legacy-watch` for polling rather than macOS FSEvents. The web polling fallback uses webpack with `WATCHPACK_POLLING=1000`. The normal web dev command retains Turbopack.
 
+## Database recovery
+
+Use the [backup and recovery runbook](DATABASE_RECOVERY.md). The root `db:backup`, `db:restore`, and `db:inspect` commands validate snapshots and never overwrite an existing destination. A restored database deliberately has no active sessions.
+
 ## Environment
 
 Copy the relevant `.env.example` when overriding defaults. Root `.env` is not automatically read by each workspace.

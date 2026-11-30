@@ -86,6 +86,10 @@ The test suite covers pricing boundaries, calendar dates, login/logout and expir
 
 [Recorded validation](docs/VALIDATION.md) distinguishes executed checks from device and deployment work still needed. There are no fabricated performance, user-count, uptime, or model-accuracy claims.
 
+## Backup and recovery
+
+Use `npm run db:backup -- backups/snapshot.sqlite` and restore into a new file with `npm run db:restore -- backups/snapshot.sqlite api/data/recovered.sqlite`. Existing files are never overwritten, and restored sessions are revoked. Follow the [recovery runbook](docs/DATABASE_RECOVERY.md) before switching databases.
+
 ## Learning the project
 
 Walk one feature from screen to API to SQL and back before adding another. [The project tour](docs/PROJECT_TOUR.md) explains the decisions and suggests exercises to help you discuss the implementation with confidence in interviews.

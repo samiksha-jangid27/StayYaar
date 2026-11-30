@@ -8,7 +8,7 @@ Recorded on **30 November 2026** for the initial web, native-client and API rele
 | ---------------------------------------- | ------------------------------------------------------------ |
 | `npm run format:check`                   | Pass                                                         |
 | `npm run lint`                           | Pass across API, packages, mobile and web                    |
-| `npm test`                               | **31 tests passed**, zero failed or skipped                  |
+| `npm test`                               | **37 tests passed**, zero failed or skipped                  |
 | `npm run build`                          | Next 16.4.6 production build passed                          |
 | `npm run build:mobile`                   | Expo SDK 58 web export and iOS/Android Hermes exports passed |
 | `npx expo install --check` in mobile     | Dependencies up to date                                      |
@@ -51,6 +51,10 @@ Executed in Expo Go (SDK 58) on a dedicated iPhone 16 simulator running iOS 18.6
 
 The client regression tests now also cover stale 401 responses, old keychain reads, queued persistence, failed cleanup, request deadlines with caller cancellation, and readable network errors that leave a valid session intact.
 
+## Database recovery drill
+
+SQLite backup and restore tests passed with an open WAL writer, independent snapshots, session revocation, no-overwrite protection, malformed input, schema checks and foreign-key validation. The command-line seed → backup → restore → inspect flow also passed on isolated demo data. See the [recovery runbook](DATABASE_RECOVERY.md).
+
 ## Environment findings
 
 Native file watchers were unavailable in the development sandbox. The API’s nodemon polling reload and the web’s `dev:poll` webpack fallback were launched successfully; the polling web server served HTTP 200. The production build and production preview also ran successfully.
@@ -61,7 +65,7 @@ The initial iOS 26.4 test device stalled during operating-system migration; no s
 
 - Installation on a real iPhone or Android phone, Android emulator behaviour, standalone-app SecureStore lifecycle and device screen-reader testing.
 - Signed native binary creation or store submission.
-- Deployment to a public production service, real-user acceptance testing, operational verification, backup/restore drills, or load testing.
+- Deployment to a public production service, real-user acceptance testing, operational verification, production backup/restore drills, or load testing.
 - Docker image execution; the installed Docker CLI had no running daemon.
 
 The GitHub workflow repeats formatting, lint, tests and both build checks. The [first complete remote run](https://github.com/samiksha-jangid27/StayYaar/actions/runs/46310646272) passed the full pipeline on Node 22. The latest commit status is available on the repository’s Actions tab.
