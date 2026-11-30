@@ -4,11 +4,11 @@
   "private": true,
   "main": "index.js",
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "export": "expo export --platform all"
+    "start": "node ../scripts/expo.mjs start",
+    "android": "node ../scripts/expo.mjs start --android",
+    "ios": "node ../scripts/expo.mjs start --ios",
+    "web": "node ../scripts/expo.mjs start --web",
+    "export": "node ../scripts/expo.mjs export --platform all"
   },
   "dependencies": {
     "@stayyaar/client": "*",
