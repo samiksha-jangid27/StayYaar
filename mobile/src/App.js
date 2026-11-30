@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -20,7 +20,7 @@ import {
   DoorOpen,
   Columns3,
 } from 'lucide-react-native';
-import { api, restoreSession, saveSession } from './session';
+import { api, session, restoreSession, saveSession } from './session';
 import { AppContext } from './context';
 import { Explore, Saved, Inbox, Account, Studio, Detail, Compare, ListingEditor } from './screens';
 import { colors, styles as s } from './ui';
@@ -38,16 +38,42 @@ export default function App() {
     [revision, setRevision] = useState(0),
     [motion, setMotion] = useState(false);
   const [entry] = useState(() => new Animated.Value(1));
+  const account = useRef(null);
+  const clearAccount = useCallback(() => {
+    account.current = null;
+    setUser(null);
+    setFavorites([]);
+    setSelected(null);
+    setEditor(null);
+    setShowCompare(false);
+  }, []);
+  useEffect(
+    () =>
+      session.subscribe(({ reason, hadToken }) => {
+        const hadAccount = Boolean(account.current) || hadToken;
+        clearAccount();
+        if (hadAccount) setTab('Account');
+        if (reason === 'storage-error')
+          setNotice('Saved sign-in could not be updated. Please try signing in again.');
+        else if (hadAccount) setNotice('Your session has expired. Please sign in again.');
+      }),
+    [clearAccount],
+  );
   useEffect(() => {
     let active = true;
+    let version;
     restoreSession()
-      .then(() => api.me())
+      .then(() => {
+        version = session.getVersion();
+        return api.me();
+      })
       .then(async (r) => {
-        const f = await api.favorites();
-        if (active) {
+        if (active && version === session.getVersion()) {
+          account.current = r.user;
           setUser(r.user);
-          setFavorites(f.listings);
         }
+        const f = await api.favorites();
+        if (active && version === session.getVersion()) setFavorites(f.listings);
       })
       .catch((e) => {
         if (active && e.status !== 401)
@@ -79,23 +105,46 @@ export default function App() {
   }, [notice]);
   async function authenticate(result) {
     await saveSession(result.token);
+    const version = session.getVersion();
+    account.current = result.user;
     setUser(result.user);
-    const f = await api.favorites();
-    setFavorites(f.listings);
+    setFavorites([]);
     setTab(result.user.role === 'owner' ? 'Studio' : 'Saved');
+    try {
+      const f = await api.favorites();
+      if (version === session.getVersion()) setFavorites(f.listings);
+    } catch (error) {
+      if (version === session.getVersion() && error.status !== 401)
+        setNotice('You are signed in, but your saved stays could not load. Please try again.');
+    }
   }
   async function logout() {
+    let revoked = true;
     try {
       await api.logout();
-      await saveSession(null);
-      setUser(null);
-      setFavorites([]);
-      setSelected(null);
-      setEditor(null);
-      setTab('Explore');
     } catch (e) {
-      setNotice(e.message);
+      revoked = false;
+      if (Platform.OS === 'web') {
+        setNotice(e.message);
+        return;
+      }
     }
+    let removed = true;
+    try {
+      await saveSession(null);
+    } catch {
+      removed = false;
+    }
+    clearAccount();
+    setTab('Explore');
+    if (!removed)
+      setNotice(
+        'Saved sign-in could not be removed. Please retry signing out after reopening the app.',
+      );
+    else if (!revoked)
+      setNotice(
+        'Signed out on this device. The server could not confirm revocation of this session.',
+      );
   }
   async function favorite(listing) {
     if (!user) {
@@ -105,8 +154,10 @@ export default function App() {
       return;
     }
     const saved = favorites.some((l) => l.id === listing.id);
+    const version = session.getVersion();
     try {
       await api.favorite(listing.id, !saved);
+      if (version !== session.getVersion()) return;
       setFavorites((old) =>
         saved
           ? old.filter((l) => l.id !== listing.id)

@@ -1,20 +1,24 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { createClient } from '@stayyaar/client';
-let token = null;
+import { createClient, createSessionController } from '@stayyaar/client';
 const native = Platform.OS !== 'web';
+export const session = createSessionController({
+  storage: native
+    ? {
+        read: () => SecureStore.getItemAsync('stayyaar-session'),
+        write: (value) =>
+          value
+            ? SecureStore.setItemAsync('stayyaar-session', value)
+            : SecureStore.deleteItemAsync('stayyaar-session'),
+      }
+    : undefined,
+});
 export const api = createClient({
   baseUrl: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000/api',
   sessionMode: native ? 'bearer' : 'cookie',
-  getToken: () => token,
+  getToken: session.getToken,
+  getSessionVersion: session.getVersion,
+  onUnauthorized: session.expire,
 });
-export async function restoreSession() {
-  if (native) token = await SecureStore.getItemAsync('stayyaar-session');
-}
-export async function saveSession(value) {
-  token = value || null;
-  if (native) {
-    if (token) await SecureStore.setItemAsync('stayyaar-session', token);
-    else await SecureStore.deleteItemAsync('stayyaar-session');
-  }
-}
+export const restoreSession = session.restore;
+export const saveSession = session.renew;
