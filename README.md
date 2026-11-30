@@ -1,5 +1,7 @@
 # StayYaar
 
+[![CI](https://github.com/samiksha-jangid27/StayYaar/actions/workflows/ci.yml/badge.svg)](https://github.com/samiksha-jangid27/StayYaar/actions/workflows/ci.yml)
+
 **Find your stay, yaar!** A JavaScript accommodation discovery product for students, professionals, people relocating, and anyone looking for a temporary home.
 
 StayYaar puts the practical details next to the photos: known monthly costs, deposits, extra utilities, bedroom occupancy, household size, and owner-provided house rules. A Next.js website and a native Expo application use the same Express API and SQLite database.
