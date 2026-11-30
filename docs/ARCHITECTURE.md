@@ -63,6 +63,12 @@ Bedroom occupancy includes the incoming resident; household size includes everyo
 
 The implementation does not yet include email verification, password reset, account deletion, a moderation console, a content-report workflow, or automated PII detection in owner free text. These are launch prerequisites, not hidden capabilities.
 
+## Client session recovery
+
+The shared client captures a session revision when each request begins. A protected 401 invalidates that revision, clears private client state, and prompts sign-in. Login failures do not invalidate an existing session. A response from an older revision cannot erase a newer login. Native SecureStore writes are ordered so a queued expiry cleanup cannot overwrite a fresh token.
+
+Native sign-out clears local credentials even if the API is unreachable, while explicitly stating that server revocation is unconfirmed. Browser sign-out waits for the server because JavaScript cannot remove an HttpOnly cookie. Connectivity failures preserve an otherwise valid sign-in; caller cancellation and request deadlines remain distinct.
+
 ## Enquiry transitions
 
 ```mermaid

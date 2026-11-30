@@ -55,6 +55,8 @@ For a **physical phone**, copy `mobile/.env.example` to `mobile/.env` and replac
 
 Six illustrative stays are seeded across Bengaluru, Delhi, Jaipur, and Pune. Photos do not represent actual available properties. Do not put personal information in demo enquiries, and never deploy the seeded database as real inventory.
 
+Native sign-in, saved stays, session restoration, expiry recovery, offline sign-out, and location search have also been checked in **Expo Go on an iOS 18.6 simulator**. See the [native validation record](docs/VALIDATION.md#native-ios-walkthrough). Physical devices and standalone signed builds remain separate checks.
+
 ## Repository map
 
 ```text

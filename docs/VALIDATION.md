@@ -8,7 +8,7 @@ Recorded on **30 November 2026** for the initial web, native-client and API rele
 | ---------------------------------------- | ------------------------------------------------------------ |
 | `npm run format:check`                   | Pass                                                         |
 | `npm run lint`                           | Pass across API, packages, mobile and web                    |
-| `npm test`                               | **19 tests passed**, zero failed or skipped                  |
+| `npm test`                               | **31 tests passed**, zero failed or skipped                  |
 | `npm run build`                          | Next 16.4.6 production build passed                          |
 | `npm run build:mobile`                   | Expo SDK 58 web export and iOS/Android Hermes exports passed |
 | `npx expo install --check` in mobile     | Dependencies up to date                                      |
@@ -33,13 +33,33 @@ Using seeded local data in the in-app browser:
 
 Preview images are in [images](images/). The Expo screenshot shows the React Native web rendering; it is not presented as an iOS or Android device capture.
 
+## Native iOS walkthrough
+
+Executed in Expo Go (SDK 58) on a dedicated iPhone 16 simulator running iOS 18.6, using isolated local demo data:
+
+- Signed in as the demo guest and saved a stay.
+- Terminated and reopened Expo Go; the account and saved stay restored through native SecureStore.
+- Expired only the isolated demo sessions in the QA database. Opening the inbox returned the app to sign-in with an expiry message.
+- Signed in again and recovered the persisted favourite.
+- Stopped the QA API and signed out. The app cleared local sign-in and stated that server-side revocation could not be confirmed.
+- Restarted the API and Expo Go; the account screen remained signed out, confirming saved credentials had been removed.
+- Entered Bengaluru and submitted native search; the app returned the two seeded Bengaluru stays.
+
+![Saved stay in the iOS simulator](images/ios-simulator-saved.jpg)
+
+[Session recovery screenshot](images/ios-session-recovery.jpg). These are native simulator captures, not the Expo web preview. They do not prove physical-device, standalone app, or store-distribution behaviour.
+
+The client regression tests now also cover stale 401 responses, old keychain reads, queued persistence, failed cleanup, request deadlines with caller cancellation, and readable network errors that leave a valid session intact.
+
 ## Environment findings
 
 Native file watchers were unavailable in the development sandbox. The API’s nodemon polling reload and the web’s `dev:poll` webpack fallback were launched successfully; the polling web server served HTTP 200. The production build and production preview also ran successfully.
 
+The initial iOS 26.4 test device stalled during operating-system migration; no successful app test is claimed for that runtime. The iOS 18.6 runtime completed startup and was used for the walkthrough above.
+
 ## Checks not performed
 
-- Installation on a real iPhone or Android phone, native SecureStore lifecycle and device screen-reader testing.
+- Installation on a real iPhone or Android phone, Android emulator behaviour, standalone-app SecureStore lifecycle and device screen-reader testing.
 - Signed native binary creation or store submission.
 - Deployment to a public production service, real-user acceptance testing, operational verification, backup/restore drills, or load testing.
 - Docker image execution; the installed Docker CLI had no running daemon.

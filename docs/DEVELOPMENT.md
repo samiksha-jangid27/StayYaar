@@ -19,6 +19,8 @@
 | `npm run smoke`        | Read-only readiness checks against running servers        |
 | `npm run format`       | Format source and documentation                           |
 
+The mobile scripts run Expo through `scripts/expo.mjs`, which disables automatic TypeScript setup. Source stays JavaScript; normal project commands do not create a `tsconfig.json` or install application type-checking dependencies.
+
 Use the root lockfile; do not create workspace lockfiles. Runtime `.env` files, database files, platform build folders, and export output are ignored.
 
 The API uses `nodemon --legacy-watch` for polling rather than macOS FSEvents. The web polling fallback uses webpack with `WATCHPACK_POLLING=1000`. The normal web dev command retains Turbopack.

@@ -4,6 +4,10 @@
 
 Two JavaScript clients share persisted accounts, stays, favourites, and enquiries. Owners can manage listings from either client. All properties are labelled according to their source, without invented verification or review claims.
 
+## Verified since the initial release
+
+Native sign-in, saved stays, SecureStore restoration after restart, expiry recovery, offline local sign-out, and location search have been exercised in Expo Go on iOS 18.6. Shared-client regression coverage includes session races and network failures. Hardware, Android and standalone binaries still need their own checks.
+
 ## Before a public pilot
 
 - Test real iOS/Android installations, SecureStore lifecycle, keyboard and screen-reader flows, network loss, and session expiry.
