@@ -56,6 +56,11 @@ export function createClient({
       return data;
     } catch (error) {
       if (timedOut) throw new ApiError('The connection timed out. Please try again.', 408);
+      if (error instanceof TypeError || error.name === 'NetworkError')
+        throw new ApiError(
+          'Could not connect to StayYaar. Check your connection and try again.',
+          0,
+        );
       throw error;
     } finally {
       clearTimeout(timer);

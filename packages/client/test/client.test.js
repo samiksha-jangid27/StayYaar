@@ -97,3 +97,20 @@ test('native requests never fall back to an ambient browser cookie', async () =>
   }).me();
   assert.equal(credentials, 'omit');
 });
+
+test('network failures show a readable connection error and do not expire sign-in', async () => {
+  let expired = false;
+  const client = createClient({
+    onUnauthorized: () => {
+      expired = true;
+    },
+    fetcher: async () => {
+      throw new TypeError('fetch failed: native transport error');
+    },
+  });
+  await assert.rejects(
+    client.me(),
+    (e) => e instanceof ApiError && e.status === 0 && /Check your connection/.test(e.message),
+  );
+  assert.equal(expired, false);
+});
