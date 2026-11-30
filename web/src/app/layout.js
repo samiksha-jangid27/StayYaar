@@ -24,7 +24,11 @@ export const metadata = {
 };
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${heading.variable} ${serif.variable} ${body.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${heading.variable} ${serif.variable} ${body.variable}`}
+    >
       <body>
         <Providers>
           <a className="skip-link" href="#main">

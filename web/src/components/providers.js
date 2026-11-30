@@ -1,7 +1,14 @@
 'use client';
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  useRef,
+} from 'react';
 import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
+import { api, session } from '@/lib/api';
 const Context = createContext(null);
 const subscribe = (callback) => {
   window.addEventListener('stayyaar:compare', callback);
@@ -24,22 +31,41 @@ export function Providers({ children }) {
     [favorites, setFavorites] = useState([]),
     [notice, setNotice] = useState('');
   const router = useRouter();
+  const account = useRef(null);
   const rawCompare = useSyncExternalStore(subscribe, snapshot, () => '[]');
   let compare = [];
   try {
     const parsed = JSON.parse(rawCompare);
     if (Array.isArray(parsed)) compare = parsed.filter((v) => typeof v === 'string').slice(0, 3);
   } catch {}
+  useEffect(
+    () =>
+      session.subscribe(() => {
+        const wasSignedIn = Boolean(account.current);
+        account.current = null;
+        setUser(null);
+        setFavorites([]);
+        if (wasSignedIn) {
+          setNotice('Your session has expired. Please sign in again.');
+          router.replace(
+            `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`,
+          );
+        }
+      }),
+    [router],
+  );
   useEffect(() => {
     let active = true;
+    const version = session.getVersion();
     api
       .me()
       .then(async ({ user }) => {
-        const saved = await api.favorites();
-        if (active) {
+        if (active && version === session.getVersion()) {
+          account.current = user;
           setUser(user);
-          setFavorites(saved.listings);
         }
+        const saved = await api.favorites();
+        if (active && version === session.getVersion()) setFavorites(saved.listings);
       })
       .catch((error) => {
         if (active && error.status !== 401)
@@ -58,13 +84,24 @@ export function Providers({ children }) {
     return () => clearTimeout(timer);
   }, [notice]);
   async function signedIn(user) {
+    await session.renew();
+    const version = session.getVersion();
+    account.current = user;
     setUser(user);
-    const result = await api.favorites();
-    setFavorites(result.listings);
+    setFavorites([]);
+    try {
+      const result = await api.favorites();
+      if (version === session.getVersion()) setFavorites(result.listings);
+    } catch (error) {
+      if (version === session.getVersion() && error.status !== 401)
+        setNotice('You are signed in, but your saved stays could not load. Please refresh.');
+    }
   }
   async function logout() {
     try {
       await api.logout();
+      await session.renew();
+      account.current = null;
       setUser(null);
       setFavorites([]);
       router.push('/');
@@ -78,8 +115,10 @@ export function Providers({ children }) {
       return;
     }
     const saved = favorites.some((l) => l.id === listing.id);
+    const version = session.getVersion();
     try {
       await api.favorite(listing.id, !saved);
+      if (version !== session.getVersion()) return;
       setFavorites((previous) =>
         saved
           ? previous.filter((l) => l.id !== listing.id)
