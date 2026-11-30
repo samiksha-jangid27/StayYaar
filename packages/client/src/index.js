@@ -10,18 +10,29 @@ export class ApiError extends Error {
 export function createClient({
   baseUrl = '/api',
   getToken = () => null,
+  getSessionVersion = () => 0,
+  onUnauthorized = () => {},
   sessionMode = 'cookie',
   fetcher = globalThis.fetch,
+  timeoutMs = 15000,
 } = {}) {
   async function request(path, { method = 'GET', body, signal } = {}) {
+    const version = getSessionVersion();
     const token = await getToken();
-    const controller = signal ? null : new AbortController();
-    const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort, { once: true });
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
     try {
       const response = await fetcher(`${baseUrl}${path}`, {
         method,
-        credentials: 'include',
-        signal: signal || controller.signal,
+        credentials: sessionMode === 'bearer' ? 'omit' : 'include',
+        signal: controller.signal,
         headers: {
           ...(body ? { 'Content-Type': 'application/json' } : {}),
           ...(sessionMode === 'bearer' ? { 'X-Session-Mode': 'bearer' } : {}),
@@ -30,6 +41,12 @@ export function createClient({
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
       const data = await response.json().catch(() => ({}));
+      if (timedOut) throw new ApiError('The connection timed out. Please try again.', 408);
+      if (
+        response.status === 401 &&
+        !['/auth/login', '/auth/register', '/auth/logout'].includes(path)
+      )
+        await onUnauthorized(version);
       if (!response.ok)
         throw new ApiError(
           data.error || 'Request failed. Please try again.',
@@ -37,8 +54,12 @@ export function createClient({
           data.fields,
         );
       return data;
+    } catch (error) {
+      if (timedOut) throw new ApiError('The connection timed out. Please try again.', 408);
+      throw error;
     } finally {
-      if (timer) clearTimeout(timer);
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
     }
   }
   return {
@@ -69,3 +90,5 @@ export function createClient({
       }),
   };
 }
+
+export { createSessionController } from './session.js';

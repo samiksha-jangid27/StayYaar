@@ -38,3 +38,62 @@ test('API validation details survive the shared HTTP boundary', async () => {
     (e) => e instanceof ApiError && e.status === 422 && e.fields[0].path === 'moveIn',
   );
 });
+
+test('request deadlines still apply when a caller supplies a cancellation signal', async () => {
+  const caller = new AbortController();
+  const client = createClient({
+    timeoutMs: 10,
+    fetcher: async (_url, { signal }) =>
+      new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), {
+          once: true,
+        }),
+      ),
+  });
+  await assert.rejects(
+    client.listings({}, caller.signal),
+    (e) => e instanceof ApiError && e.status === 408,
+  );
+  assert.equal(caller.signal.aborted, false);
+});
+test('caller cancellation is preserved without masquerading as a timeout', async () => {
+  const caller = new AbortController();
+  const client = createClient({
+    fetcher: async (_url, { signal }) => {
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      return new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), {
+          once: true,
+        }),
+      );
+    },
+  });
+  const result = client.listings({}, caller.signal);
+  caller.abort();
+  await assert.rejects(result, (e) => e.name === 'AbortError');
+});
+test('protected 401 responses report their captured revision; failed login does not expire a session', async () => {
+  const expired = [];
+  const client = createClient({
+    getSessionVersion: () => 7,
+    onUnauthorized: (v) => expired.push(v),
+    fetcher: async () => new Response('{}', { status: 401 }),
+  });
+  await assert.rejects(client.favorites(), (e) => e.status === 401);
+  await assert.rejects(
+    client.login({ email: 'guest@example.com', password: 'wrong' }),
+    (e) => e.status === 401,
+  );
+  assert.deepEqual(expired, [7]);
+});
+test('native requests never fall back to an ambient browser cookie', async () => {
+  let credentials;
+  await createClient({
+    sessionMode: 'bearer',
+    fetcher: async (_url, options) => {
+      credentials = options.credentials;
+      return new Response('{}');
+    },
+  }).me();
+  assert.equal(credentials, 'omit');
+});
