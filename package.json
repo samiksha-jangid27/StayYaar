@@ -25,7 +25,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "dev:poll": "concurrently -k -n api,web \"npm run dev:api\" \"node scripts/dev-web.mjs\"",
-    "preview": "concurrently -k -n api,web \"npm run start -w @stayyaar/api\" \"npm run start -w @stayyaar/web\""
+    "preview": "concurrently -k -n api,web \"npm run start -w @stayyaar/api\" \"npm run start -w @stayyaar/web\"",
+    "db:backup": "node --env-file-if-exists=api/.env scripts/database.mjs backup",
+    "db:restore": "node --env-file-if-exists=api/.env scripts/database.mjs restore",
+    "db:inspect": "node --env-file-if-exists=api/.env scripts/database.mjs inspect"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

@@ -13,3 +13,5 @@ coverage/
 mobile/ios/
 mobile/android/
 artifacts/
+backups/
+.stayyaar-recovery-*/
