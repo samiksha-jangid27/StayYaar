@@ -5,6 +5,10 @@ import { backupDatabase, restoreDatabase, inspectDatabase } from '../api/src/rec
 const [command, source, destination, ...extra] = process.argv.slice(2);
 const apiDirectory = fileURLToPath(new URL('../api/', import.meta.url));
 try {
+  if (process.env.DATABASE_URL)
+    throw new Error(
+      'This command handles local SQLite only; use the encrypted PostgreSQL backup workflow for hosted data',
+    );
   let report, output;
   if (command === 'backup' && source && !destination) {
     output = resolve(source);

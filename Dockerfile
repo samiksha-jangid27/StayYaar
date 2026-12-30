@@ -1,4 +1,4 @@
-FROM node:22.18-bookworm-slim AS dependencies
+FROM node:22.24-bookworm-slim AS dependencies
 WORKDIR /app
 COPY package*.json ./
 COPY api/package.json api/package.json
@@ -12,7 +12,7 @@ FROM dependencies AS web-build
 ARG API_ORIGIN=http://api:4000
 ENV API_ORIGIN=$API_ORIGIN NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
-FROM node:22.18-bookworm-slim AS web
+FROM node:22.24-bookworm-slim AS web
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=web-build --chown=node:node /app/web/.next/standalone ./

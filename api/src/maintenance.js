@@ -2,6 +2,8 @@ import { backupDatabase } from './recovery.js';
 import { mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+if (process.env.DATABASE_URL) throw new Error('This worker backs up SQLite only');
+
 if (!process.env.BACKUP_DIRECTORY)
   throw new Error('Set BACKUP_DIRECTORY to private persistent storage');
 const source = process.env.DATABASE_PATH || './data/stayyaar.sqlite';

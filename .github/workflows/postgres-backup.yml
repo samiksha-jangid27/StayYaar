@@ -33,5 +33,5 @@ jobs:
         with:
           name: encrypted-postgres-backup
           path: ${{ runner.temp }}/stayyaar.dump.age
-          retention-days: 7
+          retention-days: 14
           if-no-files-found: error
