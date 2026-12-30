@@ -33,15 +33,13 @@ export const publicUser = (row) => ({
   email: row.email,
   role: row.role,
 });
-export function startSession(db, req, res, user) {
-  db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
+export async function startSession(db, req, res, user) {
+  await db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
   const token = randomBytes(32).toString('hex');
   const maxAge = 7 * 24 * 60 * 60 * 1000;
-  db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(
-    hashToken(token),
-    user.id,
-    Date.now() + maxAge,
-  );
+  await db
+    .prepare('INSERT INTO sessions VALUES (?, ?, ?)')
+    .run(hashToken(token), user.id, Date.now() + maxAge);
   const native = req.get('x-session-mode') === 'bearer';
   if (!native)
     res.cookie('stayyaar_session', token, {

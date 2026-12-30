@@ -13,7 +13,7 @@ export function openDatabase(filename = process.env.DATABASE_PATH || './data/sta
 export function publicListing(row) {
   if (!row) return null;
   return {
-    ...JSON.parse(row.details),
+    ...(typeof row.details === 'string' ? JSON.parse(row.details) : row.details),
     id: row.id,
     ownerId: row.owner_id,
     createdAt: row.created_at,
