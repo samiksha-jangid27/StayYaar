@@ -47,6 +47,7 @@ export default function RootLayout({ children }) {
             </div>
             <div>
               <Link href="/how-it-works">How it works</Link>
+              <Link href="/privacy">Your data</Link>
               <Link href="/dashboard">List your space</Link>
               <a href="mailto:samikshajangid30@gmail.com">Get in touch</a>
             </div>

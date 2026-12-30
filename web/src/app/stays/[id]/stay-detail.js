@@ -6,6 +6,7 @@ import { money, monthlyTotal, moveInTotal } from '@stayyaar/domain';
 import { api } from '@/lib/api';
 import { useStay } from '@/components/providers';
 import PropertyImage from '@/components/property-image';
+import ReportStay from '@/components/report-stay';
 export default function StayDetail({ id }) {
   const [listing, setListing] = useState(null),
     [error, setError] = useState(''),
@@ -232,6 +233,13 @@ export default function StayDetail({ id }) {
               </Link>
               .
             </div>
+          ) : user && !user.emailVerified && user.requiresEmailVerification ? (
+            <div className="utility-note">
+              <p>Confirm your email before contacting an owner.</p>
+              <Link href="/account" className="text-link">
+                Verify in My account
+              </Link>
+            </div>
           ) : user && user.id !== listing.ownerId ? (
             <form className="inquiry-form" onSubmit={submit}>
               <h3>Let’s start a conversation.</h3>
@@ -275,6 +283,7 @@ export default function StayDetail({ id }) {
               Sign in to enquire
             </Link>
           )}
+          <ReportStay id={id} ownerId={listing.ownerId} />
         </aside>
       </div>
     </main>

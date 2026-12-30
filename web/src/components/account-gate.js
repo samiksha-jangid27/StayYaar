@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useStay } from './providers';
-export default function AccountGate({ owner = false, children }) {
+export default function AccountGate({ owner = false, next = '/account', children }) {
   const { user, loading } = useStay();
   if (loading) return <p>Opening your space…</p>;
   if (!user)
@@ -9,7 +9,10 @@ export default function AccountGate({ owner = false, children }) {
       <div className="empty-state">
         <h2>Let’s get you settled in.</h2>
         <p>Sign in to open your account.</p>
-        <Link href={owner ? '/login?next=/dashboard' : '/login?next=/inquiries'} className="button">
+        <Link
+          href={`/login?next=${encodeURIComponent(owner ? '/dashboard' : next)}`}
+          className="button"
+        >
           Sign in
         </Link>
       </div>
@@ -19,8 +22,8 @@ export default function AccountGate({ owner = false, children }) {
       <div className="empty-state">
         <h2>This space is for property owners.</h2>
         <p>
-          Your account is set up to find a stay. To manage properties, create an owner account with
-          a different email.
+          Your account is set up to find a stay. If you have received a host invitation, open its
+          email link while signed in to this account.
         </p>
         <Link href="/explore" className="button">
           Find your stay

@@ -5,7 +5,7 @@ import { DoorOpen, Heart, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useStay } from './providers';
 export default function Header() {
-  const { user, logout, compare } = useStay(),
+  const { user, compare } = useStay(),
     path = usePathname();
   const [open, setOpen] = useState(false);
   const nav = [
@@ -48,14 +48,9 @@ export default function Header() {
             <Link href="/inquiries" onClick={() => setOpen(false)}>
               Enquiries
             </Link>
-            {user.role === 'owner' && (
-              <Link href="/dashboard" onClick={() => setOpen(false)}>
-                Owner studio
-              </Link>
-            )}
-            <button onClick={logout} className="button small outline">
-              Sign out
-            </button>
+            <Link href="/account" onClick={() => setOpen(false)} className="button small outline">
+              My account
+            </Link>
           </>
         ) : (
           <Link href="/login" onClick={() => setOpen(false)} className="button small outline">

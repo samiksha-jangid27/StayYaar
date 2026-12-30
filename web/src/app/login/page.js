@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useStay } from '@/components/providers';
@@ -8,7 +9,8 @@ export default function Login() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [email, setEmail] = useState(''),
-    [password, setPassword] = useState('');
+    [password, setPassword] = useState(''),
+    [role, setRole] = useState('seeker');
   const { signedIn } = useStay(),
     router = useRouter();
   async function submit(e) {
@@ -118,11 +120,31 @@ export default function Login() {
             {mode === 'register' && (
               <label className="field">
                 I’m here to
-                <select name="role">
+                <select name="role" value={role} onChange={(e) => setRole(e.target.value)}>
                   <option value="seeker">Find a stay</option>
                   <option value="owner">List my property</option>
                 </select>
               </label>
+            )}
+            {mode === 'register' && role === 'owner' && (
+              <label className="field">
+                Host invitation code
+                <input
+                  name="invitationToken"
+                  pattern="[a-f0-9]{64}"
+                  maxLength={64}
+                  autoComplete="off"
+                />
+                <small>
+                  Host accounts need an invitation for the live pilot. You can also open the
+                  invitation email link.
+                </small>
+              </label>
+            )}
+            {mode === 'login' && (
+              <Link href="/forgot-password" className="text-link">
+                Forgot your password?
+              </Link>
             )}
             {error && (
               <p className="error" role="alert">
@@ -134,8 +156,12 @@ export default function Login() {
             </button>
             <p className="fine-print">
               We store your account details and saved stays. Your name and email are shared with an
-              owner only when you send them an enquiry. Account deletion and password recovery are
-              not yet self-service; use the contact link for help.
+              owner only when you send them an enquiry. Manage verification and account closure in
+              My account. Read our{' '}
+              <Link className="text-link" href="/privacy">
+                data use information
+              </Link>
+              .
             </p>
           </form>
           <div className="demo-box">

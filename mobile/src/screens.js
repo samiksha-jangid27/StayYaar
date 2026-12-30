@@ -25,6 +25,7 @@ import {
 } from '@stayyaar/domain';
 import { api } from './session';
 import { useApp } from './context';
+import AccountSettings from './account-settings';
 import { Button, Field, Choices, ErrorNote, Empty, colors, styles as s } from './ui';
 
 function Card({ listing }) {
@@ -503,6 +504,15 @@ export function Detail({ listing, close }) {
             >
               Sign in to enquire
             </Button>
+          ) : !user.emailVerified && user.requiresEmailVerification ? (
+            <Button
+              onPress={() => {
+                close();
+                setTab('Account');
+              }}
+            >
+              Verify email in Account before enquiring
+            </Button>
           ) : user.id === listing.ownerId ? (
             <Button
               onPress={() => {
@@ -537,6 +547,7 @@ export function Detail({ listing, close }) {
               </Button>
             </>
           )}
+          <NativeReport listing={listing} />
           <Text style={[s.small, { marginTop: 20 }]}>
             Owner and property verification are not yet available. Visit the property and check
             written terms before paying or sharing documents.
@@ -548,22 +559,30 @@ export function Detail({ listing, close }) {
 }
 
 export function Account() {
-  const { user, authenticate, logout } = useApp(),
+  const { user, authenticate, notify } = useApp(),
     [mode, setMode] = useState('Sign in'),
     [name, setName] = useState(''),
     [email, setEmail] = useState(''),
     [password, setPassword] = useState(''),
     [role, setRole] = useState('seeker'),
+    [invitationToken, setInvitationToken] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   async function submit() {
     setBusy(true);
     setError('');
     try {
+      if (mode === 'Reset password') {
+        await api.requestPasswordReset(email);
+        notify(
+          'If an account matches, a reset email has been requested. Open the link in your browser.',
+        );
+        return;
+      }
       await authenticate(
         await (mode === 'Sign in'
           ? api.login({ email, password })
-          : api.register({ name, email, password, role })),
+          : api.register({ name, email, password, role, invitationToken })),
       );
     } catch (e) {
       setError(e.message);
@@ -571,25 +590,7 @@ export function Account() {
       setBusy(false);
     }
   }
-  if (user)
-    return (
-      <ScrollView contentContainerStyle={s.content}>
-        <Text style={s.eyebrow}>YOUR OWN LITTLE CORNER</Text>
-        <Text style={s.h1}>Hello, {user.name}.</Text>
-        <Text style={s.body}>{user.email}</Text>
-        <View style={s.section}>
-          <Text style={s.h3}>Your account</Text>
-          <Text style={s.body}>{user.role === 'owner' ? 'Property owner' : 'Finding a stay'}</Text>
-          <Text style={[s.small, { marginTop: 20 }]}>
-            StayYaar currently supports discovery and enquiries. Bookings, payments, owner
-            verification and verified-tenant reviews are not available yet.
-          </Text>
-        </View>
-        <Button outline onPress={logout}>
-          Sign out
-        </Button>
-      </ScrollView>
-    );
+  if (user) return <AccountSettings key={user.id} />;
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -598,7 +599,11 @@ export function Account() {
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <Text style={s.eyebrow}>THERE’S ROOM FOR YOU</Text>
         <Text style={s.h1}>Come on in.</Text>
-        <Choices values={['Sign in', 'Create account']} value={mode} onChange={setMode} />
+        <Choices
+          values={['Sign in', 'Create account', 'Reset password']}
+          value={mode}
+          onChange={setMode}
+        />
         {mode === 'Create account' && (
           <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" />
         )}
@@ -610,14 +615,19 @@ export function Account() {
           autoCapitalize="none"
           autoComplete="email"
         />
-        <Field
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete={mode === 'Create account' ? 'new-password' : 'current-password'}
-        />
+        {mode !== 'Reset password' && (
+          <>
+            {' '}
+            <Field
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete={mode === 'Create account' ? 'new-password' : 'current-password'}
+            />
+          </>
+        )}
         {mode === 'Create account' && (
           <>
             <Text style={[s.small, { marginBottom: 15 }]}>Use at least 12 characters.</Text>
@@ -629,14 +639,24 @@ export function Account() {
             />
           </>
         )}
+        {mode === 'Create account' && role === 'owner' && (
+          <Field
+            label="Host invitation code (required for live pilot)"
+            value={invitationToken}
+            onChangeText={setInvitationToken}
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={64}
+          />
+        )}
         <ErrorNote message={error} />
         <Button disabled={busy} onPress={submit}>
           {busy ? 'Opening the door…' : mode}
         </Button>
         <Text style={[s.small, { marginTop: 20 }]}>
           We store your account and saved stays. Your email is shared with an owner when you send an
-          enquiry. Password recovery and deletion are not yet self-service; contact
-          samikshajangid30@gmail.com for help.
+          enquiry. Use Reset password to request a secure email link. After signing in, manage
+          verification and account closure here.
         </Text>
         <View style={s.section}>
           <Text style={s.h3}>Just exploring?</Text>
@@ -788,8 +808,11 @@ export function Studio() {
             listings.map((l) => (
               <View key={l.id} style={s.section}>
                 <View style={s.status}>
-                  <Text style={s.statusText}>{l.status}</Text>
+                  <Text style={s.statusText}>
+                    {l.review?.state === 'pending' ? 'Awaiting review' : l.status}
+                  </Text>
                 </View>
+                {l.review?.reason && <Text style={s.small}>Review note: {l.review.reason}</Text>}
                 <Text style={s.h3}>{l.title}</Text>
                 <Text style={s.small}>
                   {l.locality}, {l.city} · {money(monthlyTotal(l))}/month
@@ -945,7 +968,7 @@ export function ListingEditor({ initial, close }) {
             onChange={(v) => set('type', v)}
           />
           <Choices
-            label="Visibility"
+            label="Visibility — published requests staff review on the live platform"
             values={['draft', 'published', 'archived']}
             value={value.status}
             onChange={(v) => set('status', v)}
@@ -993,5 +1016,71 @@ export function ListingEditor({ initial, close }) {
         </Button>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function NativeReport({ listing }) {
+  const { user } = useApp();
+  const [open, setOpen] = useState(false),
+    [category, setCategory] = useState('fake-listing'),
+    [message, setMessage] = useState(''),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(''),
+    [sent, setSent] = useState(false);
+  if (!user || user.id === listing.ownerId) return null;
+  return (
+    <View style={{ marginTop: 24 }}>
+      <Button outline onPress={() => setOpen(!open)}>
+        {open ? 'Close report form' : 'Report this stay'}
+      </Button>
+      {open && (
+        <>
+          <Text style={[s.small, { marginVertical: 16 }]}>
+            Reports go privately to staff. For immediate danger, contact local emergency services.
+            Confirm your email in Account before reporting.
+          </Text>
+          {sent ? (
+            <Text accessibilityRole="alert" style={s.body}>
+              Report received. It has not been shared with the owner.
+            </Text>
+          ) : (
+            <>
+              <Choices
+                label="Report category"
+                values={['fake-listing', 'incorrect-price', 'misleading-photos', 'safety', 'other']}
+                value={category}
+                onChange={setCategory}
+              />
+              <Field
+                label="What did you notice? (20–1500 characters)"
+                value={message}
+                onChangeText={setMessage}
+                multiline
+                maxLength={1500}
+              />
+              <ErrorNote message={error} />
+              <Button
+                disabled={busy}
+                onPress={async () => {
+                  if (busy) return;
+                  setBusy(true);
+                  setError('');
+                  try {
+                    await api.reportListing(listing.id, { category, message });
+                    setSent(true);
+                  } catch (e) {
+                    setError(e.message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? 'Sending…' : 'Send private report'}
+              </Button>
+            </>
+          )}
+        </>
+      )}
+    </View>
   );
 }

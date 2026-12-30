@@ -111,6 +111,23 @@ export default function App() {
         setNotice('You are signed in, but your saved stays could not load. Please try again.');
     }
   }
+  async function refreshAccount() {
+    const version = session.getVersion();
+    const result = await api.me();
+    if (version === session.getVersion()) {
+      account.current = result.user;
+      setUser(result.user);
+    }
+    return result.user;
+  }
+  async function clearLocalSession() {
+    try {
+      await saveSession(null);
+    } finally {
+      clearAccount();
+      setTab('Account');
+    }
+  }
   async function logout() {
     let revoked = true;
     try {
@@ -183,6 +200,8 @@ export default function App() {
     loading,
     notify: setNotice,
     authenticate,
+    refreshAccount,
+    clearLocalSession,
     logout,
     favorite,
     comparison,

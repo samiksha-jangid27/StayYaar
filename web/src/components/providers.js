@@ -98,6 +98,21 @@ export function Providers({ children }) {
         setNotice('You are signed in, but your saved stays could not load. Please refresh.');
     }
   }
+  async function refreshAccount() {
+    const version = session.getVersion();
+    const { user } = await api.me();
+    if (version === session.getVersion()) {
+      account.current = user;
+      setUser(user);
+    }
+    return user;
+  }
+  async function clearLocalSession() {
+    await session.renew();
+    account.current = null;
+    setUser(null);
+    setFavorites([]);
+  }
   async function logout() {
     try {
       await api.logout();
@@ -165,6 +180,8 @@ export function Providers({ children }) {
         toggleFavorite,
         toggleCompare,
         signedIn,
+        refreshAccount,
+        clearLocalSession,
         logout,
         notify: setNotice,
       }}

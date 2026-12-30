@@ -104,7 +104,7 @@ function Form({ initial, id }) {
             Visibility
             <select name="status" defaultValue={initial.status}>
               <option value="draft">Draft — only you can see it</option>
-              <option value="published">Published — available in search</option>
+              <option value="published">Request publication — staff review on live platform</option>
               <option value="archived">Archived — hidden from search</option>
             </select>
           </label>

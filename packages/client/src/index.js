@@ -79,6 +79,33 @@ export function createClient({
     login: (values) => request('/auth/login', { method: 'POST', body: values }),
     register: (values) => request('/auth/register', { method: 'POST', body: values }),
     logout: () => request('/auth/logout', { method: 'POST' }),
+    requestPasswordReset: (email) =>
+      request('/auth/password-reset/request', { method: 'POST', body: { email } }),
+    resetPassword: (token, password) =>
+      request('/auth/password-reset/confirm', { method: 'POST', body: { token, password } }),
+    requestVerification: () =>
+      request('/auth/email-verification/request', { method: 'POST', body: {} }),
+    verifyEmail: (token) =>
+      request('/auth/email-verification/confirm', { method: 'POST', body: { token } }),
+    updateAccount: (name) => request('/account', { method: 'PATCH', body: { name } }),
+    closeAccount: (password) => request('/account/close', { method: 'POST', body: { password } }),
+    acceptOwnerInvitation: (token) =>
+      request('/account/owner-invitation', { method: 'POST', body: { token } }),
+    reportListing: (id, values) =>
+      request(`/listings/${encodeURIComponent(id)}/reports`, { method: 'POST', body: values }),
+    adminOverview: () => request('/admin/overview'),
+    adminList: (kind, filters = {}) => request(`/admin/${kind}?${new URLSearchParams(filters)}`),
+    reviewListing: (id, values) =>
+      request(`/admin/listings/${encodeURIComponent(id)}/decision`, {
+        method: 'POST',
+        body: values,
+      }),
+    resolveReport: (id, values) =>
+      request(`/admin/reports/${encodeURIComponent(id)}`, { method: 'PATCH', body: values }),
+    inviteOwner: (email) =>
+      request('/admin/owner-invitations', { method: 'POST', body: { email } }),
+    retryCleanup: (id) =>
+      request(`/admin/jobs/${encodeURIComponent(id)}/retry`, { method: 'POST', body: {} }),
     favorites: () => request('/favorites'),
     favorite: (id, saved) =>
       request(`/favorites/${encodeURIComponent(id)}`, { method: saved ? 'PUT' : 'DELETE' }),

@@ -59,7 +59,12 @@ function Studio() {
                   <PropertyImage src={l.photos[0]} alt="" sizes="150px" />
                 </div>
                 <div>
-                  <span className={`status ${l.status}`}>{l.status}</span>
+                  <span className={`status ${l.status}`}>
+                    {l.review?.state === 'pending' ? 'Awaiting review' : l.status}
+                  </span>
+                  {l.review?.reason && (
+                    <p className="utility-note">Review note: {l.review.reason}</p>
+                  )}
                   <h3>{l.title}</h3>
                   <p className="muted">
                     {l.locality}, {l.city} · {money(monthlyTotal(l))}/month

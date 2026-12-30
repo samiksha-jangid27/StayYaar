@@ -10,7 +10,17 @@ const nextConfig = {
   },
   transpilePackages: ['@stayyaar/domain', '@stayyaar/client'],
   async headers() {
-    return [{ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] }];
+    return [
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+      ...['verify-email', 'reset-password', 'join-owner', 'account', 'admin'].map((route) => ({
+        source: `/${route}`,
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      })),
+    ];
   },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }];

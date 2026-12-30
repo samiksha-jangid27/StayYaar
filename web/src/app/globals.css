@@ -1811,3 +1811,164 @@ select {
 .filter-actions {
   min-height: 76px;
 }
+
+/* Account and staff spaces share the warm public-site palette. */
+.account-page {
+  max-width: 1100px;
+}
+.account-page .page-header h1 {
+  font-size: clamp(2.7rem, 6.5vw, 5.3rem);
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.account-panel {
+  padding: clamp(22px, 3vw, 36px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  min-width: 0;
+  display: grid;
+  gap: 22px;
+  overflow-wrap: anywhere;
+}
+.account-panel h2 {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+}
+.account-page > .account-panel {
+  max-width: 680px;
+  margin-inline: auto;
+}
+.account-panel .form-stack {
+  margin: 0;
+}
+.account-panel .field input,
+.account-panel .field textarea,
+.account-panel .field select {
+  min-width: 0;
+  width: 100%;
+}
+.account-danger {
+  border-color: #ecc4b7;
+  background: #fff9f5;
+}
+.danger-button {
+  background: #a23425;
+  color: white;
+}
+.check-label {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 0.9rem;
+}
+.check-label input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.account-footnote {
+  margin-top: 32px;
+}
+.privacy-copy h2 {
+  margin-top: 12px;
+}
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.admin-tabs button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+.admin-list {
+  display: grid;
+  gap: 20px;
+}
+.admin-list .account-panel {
+  gap: 16px;
+}
+.admin-facts {
+  display: flex;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.admin-photos {
+  display: flex;
+  gap: 10px;
+  overflow: auto;
+}
+.admin-photo {
+  position: relative;
+  flex: 0 0 170px;
+  height: 120px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--honey);
+}
+.admin-details {
+  white-space: pre-wrap;
+  max-height: 300px;
+  overflow: auto;
+  background: var(--cream);
+  padding: 16px;
+  border-radius: 14px;
+  font: inherit;
+}
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.admin-stats strong {
+  display: block;
+  font: 600 1.8rem var(--font-heading);
+}
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-block: 24px;
+}
+.report-stay {
+  margin-top: 32px;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+.report-stay summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.report-stay .form-stack {
+  margin-top: 18px;
+}
+@media (max-width: 700px) {
+  .account-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .account-panel {
+    border-radius: 18px;
+  }
+  .account-page .inline-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.admin-filter {
+  margin-bottom: 24px;
+}
+.review-facts dd {
+  margin: 0 0 12px;
+}
