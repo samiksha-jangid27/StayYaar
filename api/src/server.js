@@ -24,9 +24,23 @@ if (process.env.REDIS_URL) {
       connectTimeout: 2000,
       reconnectStrategy: (retries) => Math.min(1000 * retries, 10000),
     },
+    commandOptions: { timeout: 1500, rejectInFlight: true },
   });
   redis.on('error', () => console.error(JSON.stringify({ event: 'redis_unavailable' })));
-  await redis.connect();
+  let deadline;
+  try {
+    await Promise.race([
+      redis.connect(),
+      new Promise((_, reject) => {
+        deadline = setTimeout(() => reject(new Error('Redis startup deadline exceeded')), 15000);
+      }),
+    ]);
+  } catch (error) {
+    redis.destroy();
+    throw error;
+  } finally {
+    clearTimeout(deadline);
+  }
 }
 const db = openDatabase();
 const app = createApp(db, { origins, redis });

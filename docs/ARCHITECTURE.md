@@ -57,7 +57,7 @@ Bedroom occupancy includes the incoming resident; household size includes everyo
 - Browser sessions are HttpOnly, SameSite=Lax cookies scoped to `/api`, Secure in production. The Next rewrite keeps browser API traffic on the web origin.
 - Native sessions use bearer headers; the token persists in Expo SecureStore. The Expo web preview uses browser cookies instead of storing a bearer token in local storage.
 - Mutation requests reject foreign `Origin` headers. CORS permits only configured web origins. Native requests can omit Origin; authorization is still mandatory.
-- Rate limits cover all API traffic and separately bound authentication attempts. They are in-memory and assume a single API process. A shared store is needed before horizontal scaling.
+- Rate limits cover all API traffic and separately bound authentication attempts. Production uses a shared Redis store; local development can use the in-memory store. SQLite still limits deployment to one API writer until the database is migrated.
 - Every owner write includes ownership checks. Unrelated users cannot inspect another person’s enquiries or favourites. The owner receives the sender’s name/email only after an explicit enquiry.
 - Owner is a self-selected account role, **not an identity-verification result**. No endpoint grants verified status.
 
