@@ -94,13 +94,34 @@ export default function Explore() {
     router = useRouter(),
     query = params.toString();
   const timer = useRef(null);
+  const formRef = useRef(null);
+  const submittedQueries = useRef(new Set());
   useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    // Keep the same inputs (and typing focus) after our own debounced URL updates.
+    // Back/forward, pagination and external navigation still restore URL filter values.
+    if (submittedQueries.current.delete(query)) return;
+    clearTimeout(timer.current);
+    submittedQueries.current.clear();
+    const url = new URLSearchParams(query);
+    for (const control of formRef.current?.elements || []) {
+      if (!control.name) continue;
+      if (control.type === 'checkbox')
+        control.checked = (url.get(control.name) || '').split(',').includes(control.value);
+      else control.value = url.get(control.name) || (control.name === 'sort' ? 'recommended' : '');
+    }
+  }, [query]);
   function searchForm(formElement, replace = false) {
     const form = new FormData(formElement),
       p = new URLSearchParams();
     for (const [k, v] of form) if (v && k !== 'amenities') p.set(k, v);
     const amenities = form.getAll('amenities');
     if (amenities.length) p.set('amenities', amenities.join(','));
+    const nextQuery = p.toString();
+    if (nextQuery === query) return;
+    submittedQueries.current.add(nextQuery);
+    if (submittedQueries.current.size > 20)
+      submittedQueries.current.delete(submittedQueries.current.values().next().value);
     if (replace) router.replace(`/explore?${p}`, { scroll: false });
     else router.push(`/explore?${p}`);
   }
@@ -128,7 +149,7 @@ export default function Explore() {
           you.
         </p>
       </div>
-      <form key={`filters:${query}`} onSubmit={submit} className="filters">
+      <form ref={formRef} onSubmit={submit} className="filters">
         <div className="filter-grid">
           <label className="field">
             Where would you like to live?
