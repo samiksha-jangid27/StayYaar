@@ -171,8 +171,9 @@ export function createApp(
       requires_email_verification: requireEmailVerification,
     };
     const passwordHash = await hashPassword(input.password);
+    let sessionResult;
     try {
-      await db.transaction(async () => {
+      sessionResult = await db.transaction(async () => {
         const invited =
           input.role === 'owner' && (requireOwnerInvitations || input.invitationToken);
         if (invited) await consumeInvitation(db, input.email, input.invitationToken);
@@ -183,13 +184,14 @@ export function createApp(
           await markVerified(db, user.id);
           user.verified_at = Date.now();
         } else if (mailerAvailable) await queueAction(db, user, 'verify');
+        return startSession(db, req, res, user);
       });
     } catch (error) {
       if (error.errcode === 2067 || error.code === '23505')
         fail(409, 'An account already exists with this email');
       throw error;
     }
-    res.status(201).json(await startSession(db, req, res, user));
+    res.status(201).json(sessionResult);
     wakeJobs(true);
   });
   app.post('/api/auth/login', authLimiter, async (req, res) => {
