@@ -1,8 +1,13 @@
+import { instrument } from './observability.js';
+import { createSearchCache } from './cache.js';
+import compression from 'compression';
+import { RedisStore } from 'rate-limit-redis';
+import { searchListings } from './search.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { z } from 'zod';
 import {
   listingSchema,
@@ -28,6 +33,7 @@ class HttpError extends Error {
     this.status = status;
   }
 }
+const dummyHash = hashPassword('dummy-password-not-an-account');
 const fail = (status, message) => {
   throw new HttpError(status, message);
 };
@@ -37,9 +43,32 @@ export function createApp(
   {
     origins = ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:8081'],
     rateLimits = true,
+    redis = null,
+    logger = process.env.NODE_ENV === 'test' ? () => {} : undefined,
   } = {},
 ) {
   const app = express();
+  const monitoring = instrument({ logger });
+  const cache = createSearchCache(redis);
+  app.use(monitoring.middleware);
+  app.use(
+    compression({
+      filter: (req, res) =>
+        req.method === 'GET' && req.path === '/api/listings' && compression.filter(req, res),
+    }),
+  );
+  app.get('/internal/metrics', async (req, res) => {
+    if (
+      !process.env.METRICS_TOKEN ||
+      req.get('authorization') !== `Bearer ${process.env.METRICS_TOKEN}`
+    )
+      return res.sendStatus(404);
+    res.type(monitoring.registry.contentType).send(await monitoring.registry.metrics());
+  });
+  const store = (prefix) =>
+    redis
+      ? new RedisStore({ prefix, sendCommand: (...args) => redis.sendCommand(args) })
+      : undefined;
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors({ origin: origins, credentials: true }));
@@ -51,7 +80,13 @@ export function createApp(
   if (rateLimits)
     app.use(
       '/api',
-      rateLimit({ windowMs: 60000, limit: 180, standardHeaders: 'draft-8', legacyHeaders: false }),
+      rateLimit({
+        store: store('stayyaar:limits:all:'),
+        windowMs: 60000,
+        limit: 180,
+        standardHeaders: 'draft-8',
+        legacyHeaders: false,
+      }),
     );
   app.use((req, _res, next) => {
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
@@ -78,6 +113,7 @@ export function createApp(
     publicListing(db.prepare('SELECT * FROM listings WHERE id = ?').get(id));
   const authLimiter = rateLimits
     ? rateLimit({
+        store: store('stayyaar:limits:auth:'),
         windowMs: 15 * 60000,
         limit: 25,
         standardHeaders: 'draft-8',
@@ -114,9 +150,14 @@ export function createApp(
     const input = loginSchema.parse(req.body);
     const user = db.prepare('SELECT * FROM users WHERE email = ?').get(input.email);
     // Always run the derivation, including for an unknown email.
-    const stored = user?.password_hash || `${'0'.repeat(32)}:${'0'.repeat(128)}`;
+    const stored = user?.password_hash || (await dummyHash);
     const valid = await verifyPassword(input.password, stored);
     if (!user || !valid) fail(401, 'Email or password is incorrect');
+    if (!stored.startsWith('$argon2id$'))
+      db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(
+        await hashPassword(input.password),
+        user.id,
+      );
     res.json(startSession(db, req, res, user));
   });
   app.get('/api/auth/me', auth, (req, res) => res.json({ user: publicUser(req.user) }));
@@ -132,45 +173,17 @@ export function createApp(
       .json({ ok: true });
   });
 
-  app.get('/api/listings', (req, res) => {
+  app.get('/api/listings', async (req, res) => {
     const filters = searchSchema.parse(req.query);
-    let sql = "SELECT * FROM listings WHERE status = 'published'";
-    const values = [];
-    if (filters.city) {
-      sql += ' AND city = ? COLLATE NOCASE';
-      values.push(filters.city);
+    const revision = db.prepare('SELECT revision FROM cache_state WHERE id=1').get().revision;
+    const cached = await cache.read(filters, revision);
+    if (cached) {
+      res.set('X-Cache', 'HIT');
+      return res.json(cached);
     }
-    if (filters.type) {
-      sql += ' AND type = ?';
-      values.push(filters.type);
-    }
-    if (filters.maxRent) {
-      sql += ' AND monthly_total <= ?';
-      values.push(filters.maxRent);
-    }
-    let listings = db
-      .prepare(sql)
-      .all(...values)
-      .map(publicListing)
-      .filter((l) => {
-        const text = `${l.title} ${l.city} ${l.locality}`.toLowerCase();
-        return (
-          (!filters.q || text.includes(filters.q.toLowerCase())) &&
-          (!filters.moveIn || l.availableFrom <= filters.moveIn) &&
-          (!filters.months || l.minStayMonths <= filters.months) &&
-          filters.amenities.every((a) => l.amenities.includes(a))
-        );
-      });
-    listings.sort((a, b) =>
-      filters.sort === 'price-asc'
-        ? monthlyTotal(a) - monthlyTotal(b)
-        : filters.sort === 'price-desc'
-          ? monthlyTotal(b) - monthlyTotal(a)
-          : b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id),
-    );
-    const total = listings.length;
-    listings = listings.slice((filters.page - 1) * filters.limit, filters.page * filters.limit);
-    res.json({ listings, total, page: filters.page, pages: Math.ceil(total / filters.limit) });
+    const result = searchListings(db, filters);
+    await cache.write(filters, revision, result);
+    res.set('X-Cache', 'MISS').json(result);
   });
   app.get('/api/listings/:id', (req, res) => {
     const listing = getListing(req.params.id);
@@ -203,6 +216,23 @@ export function createApp(
   });
   app.post('/api/listings/:id/inquiries', auth, (req, res) => {
     const input = inquirySchema.parse(req.body);
+    const idempotencyKey = req.get('idempotency-key');
+    if (idempotencyKey && !/^[a-zA-Z0-9_-]{16,128}$/.test(idempotencyKey))
+      fail(422, 'Invalid idempotency key');
+    const fingerprint = createHash('sha256')
+      .update(JSON.stringify({ listing: req.params.id, ...input }))
+      .digest('hex');
+    db.prepare('DELETE FROM idempotency_records WHERE expires_at < ?').run(Date.now());
+    if (idempotencyKey) {
+      const existing = db
+        .prepare('SELECT * FROM idempotency_records WHERE user_id=? AND key=?')
+        .get(req.user.id, idempotencyKey);
+      if (existing) {
+        if (existing.fingerprint !== fingerprint)
+          fail(409, 'This idempotency key was used for a different enquiry');
+        return res.status(201).json(JSON.parse(existing.response));
+      }
+    }
     if (input.moveIn < new Date().toISOString().slice(0, 10))
       fail(422, 'Move-in date must be today or later');
     const listing = getListing(req.params.id);
@@ -219,15 +249,30 @@ export function createApp(
     )
       fail(409, 'You already have a pending enquiry for this stay');
     const id = randomUUID();
-    db.prepare('INSERT INTO inquiries VALUES (?, ?, ?, ?, ?, ?, ?)').run(
-      id,
-      listing.id,
-      req.user.id,
-      input.message,
-      input.moveIn,
-      'pending',
-      new Date().toISOString(),
-    );
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.prepare('INSERT INTO inquiries VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+        id,
+        listing.id,
+        req.user.id,
+        input.message,
+        input.moveIn,
+        'pending',
+        new Date().toISOString(),
+      );
+      if (idempotencyKey)
+        db.prepare('INSERT INTO idempotency_records VALUES (?,?,?,?,?)').run(
+          req.user.id,
+          idempotencyKey,
+          fingerprint,
+          JSON.stringify({ id, status: 'pending' }),
+          Date.now() + 86400000,
+        );
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
     res.status(201).json({ id, status: 'pending' });
   });
   app.get('/api/inquiries', auth, (req, res) => {
@@ -293,6 +338,7 @@ export function createApp(
       now,
       now,
     );
+    db.prepare('UPDATE cache_state SET revision=revision+1 WHERE id=1').run();
     res.status(201).json({ listing: getListing(id) });
   });
   app.put('/api/owner/listings/:id', auth, owner, (req, res) => {
@@ -311,6 +357,7 @@ export function createApp(
       listing.id,
       req.user.id,
     );
+    db.prepare('UPDATE cache_state SET revision=revision+1 WHERE id=1').run();
     res.json({ listing: getListing(listing.id) });
   });
   app.use((_req, _res, next) => next(new HttpError(404, 'Endpoint not found')));
@@ -330,7 +377,8 @@ export function createApp(
           event: 'request_error',
           method: req.method,
           path: req.path,
-          message: error.message,
+          errorType: error.name,
+          requestId: req.requestId,
         }),
       );
     res

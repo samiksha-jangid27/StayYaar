@@ -1,12 +1,19 @@
+import argon2 from 'argon2';
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 const derive = promisify(scrypt);
 export async function hashPassword(password) {
-  const salt = randomBytes(16).toString('hex');
-  return `${salt}:${(await derive(password, salt, 64)).toString('hex')}`;
+  return argon2.hash(password, {
+    type: argon2.argon2id,
+    memoryCost: 65536,
+    timeCost: 3,
+    parallelism: 1,
+  });
 }
 export async function verifyPassword(password, stored) {
+  if (stored.startsWith('$argon2id$')) return argon2.verify(stored, password);
   const [salt, hash] = stored.split(':');
+  if (!/^[0-9a-f]{32}$/.test(salt) || !/^[0-9a-f]{128}$/.test(hash)) return false;
   const actual = await derive(password, salt, 64);
   return timingSafeEqual(actual, Buffer.from(hash, 'hex'));
 }

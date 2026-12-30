@@ -67,6 +67,14 @@ async function copyDatabase(source, destination, restore) {
       validate(copy);
       if (restore) {
         copy.exec('PRAGMA journal_mode=DELETE; DELETE FROM sessions;');
+        if (
+          copy
+            .prepare(
+              "SELECT name FROM sqlite_schema WHERE type='table' AND name='idempotency_records'",
+            )
+            .get()
+        )
+          copy.exec('DELETE FROM idempotency_records');
       }
       report = validate(copy);
     } finally {

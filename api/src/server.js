@@ -1,20 +1,49 @@
+import { createClient } from 'redis';
 import { openDatabase } from './database.js';
 import { createApp } from './app.js';
-const db = openDatabase();
+
+const production = process.env.NODE_ENV === 'production';
+if (
+  production &&
+  (!process.env.WEB_ORIGINS || !process.env.REDIS_URL || !process.env.METRICS_TOKEN)
+)
+  throw new Error('Production requires explicit WEB_ORIGINS, REDIS_URL and METRICS_TOKEN');
 const origins = (
   process.env.WEB_ORIGINS || 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:8081'
 )
   .split(',')
   .map((v) => v.trim());
-const server = createApp(db, { origins }).listen(
-  Number(process.env.PORT || 4000),
-  process.env.HOST || '0.0.0.0',
-  () => console.log(`StayYaar API listening on http://localhost:${process.env.PORT || 4000}`),
+if (production && origins.some((origin) => !origin.startsWith('https://')))
+  throw new Error('Production web origins must use HTTPS');
+let redis = null;
+if (process.env.REDIS_URL) {
+  redis = createClient({
+    url: process.env.REDIS_URL,
+    disableOfflineQueue: true,
+    socket: {
+      connectTimeout: 2000,
+      reconnectStrategy: (retries) => Math.min(1000 * retries, 10000),
+    },
+  });
+  redis.on('error', () => console.error(JSON.stringify({ event: 'redis_unavailable' })));
+  await redis.connect();
+}
+const db = openDatabase();
+const app = createApp(db, { origins, redis });
+// Configure only an explicitly supplied proxy chain; do not blindly trust forwarded IPs.
+if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY.split(','));
+const server = app.listen(Number(process.env.PORT || 4000), process.env.HOST || '0.0.0.0', () =>
+  console.log(JSON.stringify({ event: 'server_started', port: Number(process.env.PORT || 4000) })),
 );
+server.requestTimeout = 20000;
+server.headersTimeout = 10000;
 for (const signal of ['SIGINT', 'SIGTERM'])
-  process.on(signal, () =>
-    server.close(() => {
+  process.once(signal, () => {
+    const deadline = setTimeout(() => process.exit(1), 25000);
+    deadline.unref();
+    server.close(async () => {
       db.close();
+      await redis?.quit();
       process.exit(0);
-    }),
-  );
+    });
+  });

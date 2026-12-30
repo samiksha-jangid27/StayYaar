@@ -43,3 +43,14 @@ CREATE TABLE IF NOT EXISTS inquiries (
 CREATE INDEX IF NOT EXISTS inquiries_seeker ON inquiries(seeker_id);
 CREATE UNIQUE INDEX IF NOT EXISTS inquiries_one_pending ON inquiries(listing_id, seeker_id) WHERE status = 'pending';
 PRAGMA user_version = 1;
+
+CREATE TABLE IF NOT EXISTS cache_state (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL);
+INSERT OR IGNORE INTO cache_state VALUES (1,0);
+CREATE TABLE IF NOT EXISTS idempotency_records (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  key TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  response TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id, key)
+);
