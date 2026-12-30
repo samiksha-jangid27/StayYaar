@@ -154,3 +154,31 @@ test('enquiry idempotency replays one durable result and rejects key reuse with 
     db.close();
   }
 });
+
+test(
+  'live Redis shares cached search results between API instances',
+  { skip: !process.env.REDIS_TEST_URL },
+  async () => {
+    const { createClient } = await import('redis');
+    const { default: request } = await import('supertest');
+    const { createApp } = await import('../src/app.js');
+    const redis = createClient({ url: process.env.REDIS_TEST_URL });
+    redis.on('error', () => {});
+    await redis.connect();
+    const db = openDatabase(':memory:');
+    try {
+      await seedDemo(db);
+      // An isolated revision avoids collisions with other tests sharing a Redis service.
+      db.prepare('UPDATE cache_state SET revision=? WHERE id=1').run(
+        Math.floor(Math.random() * 1000000000),
+      );
+      const first = createApp(db, { redis, logger: () => {} }),
+        second = createApp(db, { redis, logger: () => {} });
+      await request(first).get('/api/listings').expect(200).expect('X-Cache', 'MISS');
+      await request(second).get('/api/listings').expect(200).expect('X-Cache', 'HIT');
+    } finally {
+      db.close();
+      await redis.quit();
+    }
+  },
+);
