@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { readFile } from 'node:fs/promises';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { migratePostgres } from './migrations.js';
 
 // SQL comes only from application source; user values always use bound parameters.
 function parameters(sql) {
@@ -63,6 +64,7 @@ export async function openPostgresDatabase(connectionString, { schema = 'public'
     await database.transaction(async () => {
       await query('SELECT pg_advisory_xact_lock(72641901)');
       await query(await readFile(new URL('./postgres.sql', import.meta.url), 'utf8'));
+      await migratePostgres(query);
     });
     return database;
   } catch (error) {

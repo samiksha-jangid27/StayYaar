@@ -69,6 +69,14 @@ export const listingSchema = z
     message: 'Household size cannot be smaller than bedroom occupancy',
     path: ['householdSize'],
   });
+export const passwordSchema = z.string().min(12, 'Use at least 12 characters').max(128);
+export const invitationTokenSchema = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
+);
 export const registerSchema = z
   .object({
     name: z.string().trim().min(2).max(80),
@@ -76,8 +84,9 @@ export const registerSchema = z
       .email()
       .max(254)
       .transform((v) => v.toLowerCase()),
-    password: z.string().min(12, 'Use at least 12 characters').max(128),
+    password: passwordSchema,
     role: z.enum(['seeker', 'owner']),
+    invitationToken: invitationTokenSchema,
   })
   .strict();
 export const loginSchema = z

@@ -32,7 +32,18 @@ export const publicUser = (row) => ({
   name: row.name,
   email: row.email,
   role: row.role,
+  emailVerified: Boolean(row.verified_at),
+  isAdmin: Boolean(row.is_admin),
+  requiresEmailVerification: Boolean(row.requires_email_verification),
 });
+export function clearSessionCookie(res) {
+  return res.clearCookie('stayyaar_session', {
+    path: '/api',
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+  });
+}
 export async function startSession(db, req, res, user) {
   await db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
   const token = randomBytes(32).toString('hex');
