@@ -4,6 +4,7 @@ export default [
   {
     ignores: [
       'web/**',
+      '**/* 2.*',
       '**/node_modules/**',
       '**/dist/**',
       '**/.expo/**',

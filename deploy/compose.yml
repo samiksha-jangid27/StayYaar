@@ -1,0 +1,67 @@
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: redis-server --appendonly yes
+    volumes: [redis:/data]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  api:
+    build: { context: .., target: api }
+    environment:
+      NODE_ENV: production
+      DATABASE_PATH: /data/stayyaar.sqlite
+      REDIS_URL: redis://redis:6379
+      WEB_ORIGINS: https://${DOMAIN:?Set DOMAIN}
+      METRICS_TOKEN: ${METRICS_TOKEN:?Set METRICS_TOKEN}
+      TRUST_PROXY: loopback,linklocal,uniquelocal
+      OTEL_SERVICE_NAME: stayyaar-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    volumes: [database:/data]
+    restart: unless-stopped
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+  backups:
+    build: { context: .., target: api }
+    command: [node, src/maintenance.js]
+    environment:
+      DATABASE_PATH: /data/stayyaar.sqlite
+      BACKUP_DIRECTORY: /backups
+      BACKUP_INTERVAL_MS: '21600000'
+      BACKUP_RETENTION_DAYS: '14'
+    volumes: [database:/data, backups:/backups]
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+  web:
+    build: { context: .., target: web }
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+  gateway:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports: ['80:80', '443:443']
+    volumes: ['./Caddyfile:/etc/caddy/Caddyfile:ro', 'caddy:/data']
+    restart: unless-stopped
+    depends_on: [web, api]
+volumes:
+  database:
+  redis:
+  caddy:
+  backups:

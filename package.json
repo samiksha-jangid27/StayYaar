@@ -28,7 +28,9 @@
     "preview": "concurrently -k -n api,web \"npm run start -w @stayyaar/api\" \"npm run start -w @stayyaar/web\"",
     "db:backup": "node --env-file-if-exists=api/.env scripts/database.mjs backup",
     "db:restore": "node --env-file-if-exists=api/.env scripts/database.mjs restore",
-    "db:inspect": "node --env-file-if-exists=api/.env scripts/database.mjs inspect"
+    "db:inspect": "node --env-file-if-exists=api/.env scripts/database.mjs inspect",
+    "load:test": "node scripts/load-test.mjs",
+    "maintenance": "npm run maintenance -w @stayyaar/api"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
