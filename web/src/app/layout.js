@@ -2,6 +2,7 @@ import { Bricolage_Grotesque, Instrument_Serif, DM_Sans } from 'next/font/google
 import Link from 'next/link';
 import { Providers } from '@/components/providers';
 import Header from '@/components/header';
+import InstallableApp from '@/components/installable-app';
 import './globals.css';
 const heading = Bricolage_Grotesque({
   subsets: ['latin'],
@@ -30,6 +31,7 @@ export default function RootLayout({ children }) {
       className={`${heading.variable} ${serif.variable} ${body.variable}`}
     >
       <body>
+        <InstallableApp />
         <Providers>
           <a className="skip-link" href="#main">
             Skip to content
