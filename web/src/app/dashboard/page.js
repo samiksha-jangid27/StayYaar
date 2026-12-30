@@ -5,6 +5,7 @@ import { money, monthlyTotal } from '@stayyaar/domain';
 import { api } from '@/lib/api';
 import { useStay } from '@/components/providers';
 import AccountGate from '@/components/account-gate';
+import PropertyImage from '@/components/property-image';
 function Studio() {
   const { user } = useStay(),
     [listings, setListings] = useState(null),
@@ -54,7 +55,9 @@ function Studio() {
           {listings.length ? (
             listings.map((l) => (
               <article className="manage-row" key={l.id}>
-                <img src={l.photos[0]} alt="" />
+                <div className="manage-photo">
+                  <PropertyImage src={l.photos[0]} alt="" sizes="150px" />
+                </div>
                 <div>
                   <span className={`status ${l.status}`}>{l.status}</span>
                   <h3>{l.title}</h3>

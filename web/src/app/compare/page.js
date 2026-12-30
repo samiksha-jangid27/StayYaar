@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useStay } from '@/components/providers';
 import { api } from '@/lib/api';
 import { money, monthlyTotal, moveInTotal } from '@stayyaar/domain';
+import PropertyImage from '@/components/property-image';
 function Table({ ids }) {
   const [data, setData] = useState(null);
   useEffect(() => {
@@ -49,7 +50,9 @@ function Table({ ids }) {
               <th scope="col" key={ids.split(',')[i]}>
                 {l ? (
                   <>
-                    <img src={l.photos[0]} alt="" />
+                    <div className="comparison-photo">
+                      <PropertyImage src={l.photos[0]} alt="" sizes="350px" />
+                    </div>
                     <h3>
                       <Link href={`/stays/${l.id}`}>{l.title}</Link>
                     </h3>

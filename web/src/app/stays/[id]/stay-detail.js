@@ -5,6 +5,7 @@ import { MapPin, Heart, Users, Check } from 'lucide-react';
 import { money, monthlyTotal, moveInTotal } from '@stayyaar/domain';
 import { api } from '@/lib/api';
 import { useStay } from '@/components/providers';
+import PropertyImage from '@/components/property-image';
 export default function StayDetail({ id }) {
   const [listing, setListing] = useState(null),
     [error, setError] = useState(''),
@@ -93,8 +94,9 @@ export default function StayDetail({ id }) {
         </p>
       </div>
       <div className="detail-photo">
-        <img
+        <PropertyImage
           src={listing.photos[photo]}
+          sizes="(max-width: 900px) 100vw, 1200px"
           alt={
             listing.isDemo
               ? 'Illustrative interior, not an actual available property'
@@ -116,7 +118,7 @@ export default function StayDetail({ id }) {
               aria-label={`View photo ${index + 1}`}
               aria-pressed={photo === index}
             >
-              <img src={url} alt="" />
+              <PropertyImage src={url} alt="" sizes="85px" />
             </button>
           ))}
         </div>

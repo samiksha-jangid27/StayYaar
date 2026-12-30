@@ -460,6 +460,7 @@ select {
   background: #efece5;
 }
 .card-image > a {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -962,6 +963,7 @@ select {
   margin-top: 10px;
 }
 .photo-thumbs button {
+  position: relative;
   padding: 0;
   border: 2px solid transparent;
   border-radius: 10px;
@@ -1082,6 +1084,34 @@ select {
   height: 110px;
   width: 150px;
   border-radius: 10px;
+}
+.manage-photo {
+  position: relative;
+  flex: 0 0 150px;
+  height: 110px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.comparison-photo {
+  position: relative;
+  height: 150px;
+  margin-bottom: 15px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.photo-unavailable {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-content: center;
+  padding: 8px;
+  text-align: center;
+  background: #efece5;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.photo-unavailable p {
+  margin: 0;
 }
 .manage-row h3 {
   margin: 10px 0;
