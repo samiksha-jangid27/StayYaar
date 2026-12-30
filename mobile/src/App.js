@@ -11,15 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import {
-  Search,
-  Heart,
-  MessagesSquare,
-  UserRound,
-  House,
-  DoorOpen,
-  Columns3,
-} from 'lucide-react-native';
+import { Search, Heart, MessagesSquare, UserRound, House, DoorOpen, Columns3 } from './icons';
 import { api, session, restoreSession, saveSession } from './session';
 import { AppContext } from './context';
 import { Explore, Saved, Inbox, Account, Studio, Detail, Compare, ListingEditor } from './screens';

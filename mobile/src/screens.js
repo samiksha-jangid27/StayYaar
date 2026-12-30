@@ -12,7 +12,7 @@ import {
   Platform,
   Linking,
 } from 'react-native';
-import { Heart, MapPin, Plus, Check } from 'lucide-react-native';
+import { Heart, MapPin, Plus, Check } from './icons';
 import {
   money,
   monthlyTotal,
