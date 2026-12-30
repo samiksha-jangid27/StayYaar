@@ -1,8 +1,21 @@
 {$DOMAIN} {
   encode zstd gzip
-  handle /internal/* { respond 404 }
-  handle /api/* { reverse_proxy api:4000 }
-  handle { reverse_proxy web:3000 }
+  handle /internal/* {
+    respond 404
+  }
+  handle /api/* {
+    reverse_proxy api:4000 {
+      transport http {
+        dial_timeout 3s
+        response_header_timeout 20s
+        read_timeout 20s
+        write_timeout 20s
+      }
+    }
+  }
+  handle {
+    reverse_proxy web:3000
+  }
   header {
     Strict-Transport-Security "max-age=31536000; includeSubDomains"
     X-Content-Type-Options nosniff
