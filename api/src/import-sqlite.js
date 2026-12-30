@@ -17,6 +17,30 @@ const columns = {
   inquiries: ['id', 'listing_id', 'seeker_id', 'message', 'move_in', 'status', 'created_at'],
 };
 
+const historyColumns = {
+  listing_moderation: [
+    'listing_id',
+    'state',
+    'reason',
+    'requested_at',
+    'reviewed_at',
+    'reviewed_by',
+  ],
+  listing_reports: [
+    'id',
+    'listing_id',
+    'reporter_id',
+    'category',
+    'message',
+    'state',
+    'resolution',
+    'created_at',
+    'resolved_at',
+    'resolved_by',
+  ],
+  staff_audit: ['id', 'actor_id', 'action', 'resource_id', 'created_at'],
+};
+
 export async function importSqlite(source, target, { allowDemo = false } = {}) {
   if (target.dialect !== 'postgres') throw new Error('The import target must be PostgreSQL');
   if (!allowDemo && source.prepare('SELECT id FROM listings WHERE is_demo<>0 LIMIT 1').get())
@@ -76,10 +100,24 @@ export async function importSqlite(source, target, { allowDemo = false } = {}) {
             });
         }
       }
+      for (const [table, names] of Object.entries(historyColumns)) {
+        if (
+          !source.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name=?").get(table)
+        )
+          continue;
+        const rows = source.prepare(`SELECT ${names.join(',')} FROM ${table}`).all();
+        for (const row of rows)
+          await target
+            .prepare(
+              `INSERT INTO ${table} (${names.join(',')}) VALUES (${names.map(() => '?').join(',')})`,
+            )
+            .run(...names.map((name) => row[name]));
+        counts[table] = rows.length;
+      }
       if (!allowDemo) {
         await target
           .prepare(
-            "INSERT INTO listing_moderation (listing_id,state,requested_at) SELECT id,'pending',? FROM listings WHERE status='published'",
+            "INSERT INTO listing_moderation (listing_id,state,requested_at) SELECT id,'pending',? FROM listings WHERE status='published' ON CONFLICT(listing_id) DO UPDATE SET state='pending',reason='',requested_at=excluded.requested_at,reviewed_at=NULL,reviewed_by=NULL",
           )
           .run(Date.now());
         await target.prepare("UPDATE listings SET status='draft' WHERE status='published'").run();

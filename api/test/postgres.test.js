@@ -245,6 +245,21 @@ test(
           "INSERT INTO account_security (user_id,disabled,erasure_state) VALUES (?,1,'pending')",
         )
         .run('removed-fixture');
+      source
+        .prepare(
+          'INSERT INTO listing_reports (id,listing_id,reporter_id,category,message,created_at) VALUES (?,?,?,?,?,?)',
+        )
+        .run(
+          'imported-report',
+          'sunlit-indiranagar',
+          'demo-seeker',
+          'other',
+          'Preserve this private report during migration',
+          Date.now(),
+        );
+      source
+        .prepare('INSERT INTO staff_audit VALUES (?,?,?,?,?)')
+        .run('imported-audit', null, 'fixture.import', 'imported-report', Date.now());
       await importSqlite(source, db, { allowDemo: true });
       assert.equal(
         (
@@ -270,6 +285,11 @@ test(
           .prepare('INSERT INTO account_security (user_id,verified_at) VALUES (?,?)')
           .run(id, Date.now());
       await db.prepare('INSERT INTO staff_members VALUES (?,?)').run('demo-owner', Date.now());
+      assert.equal(
+        (await db.prepare('SELECT message FROM listing_reports WHERE id=?').get('imported-report'))
+          .message,
+        'Preserve this private report during migration',
+      );
       const staff = await login(a, 'owner@stayyaar.demo');
       const seeker = await login(b, 'guest@stayyaar.demo');
       await request(a)
