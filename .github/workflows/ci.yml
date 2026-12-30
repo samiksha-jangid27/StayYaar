@@ -44,6 +44,8 @@ jobs:
             tail -80 "$RUNNER_TEMP/stayyaar-install.log" >> "$GITHUB_STEP_SUMMARY"
           fi
       - run: npm run format:check
+      - name: Audit dependency advisories
+        run: npm audit --audit-level=moderate
       - run: npm run check
       - name: Preserve mobile bundle metadata
         uses: actions/upload-artifact@v4
