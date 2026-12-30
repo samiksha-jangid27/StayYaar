@@ -1,8 +1,10 @@
 'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useStay } from './providers';
-export default function AccountGate({ owner = false, next = '/account', children }) {
+export default function AccountGate({ owner = false, next = null, children }) {
   const { user, loading } = useStay();
+  const pathname = usePathname();
   if (loading) return <p>Opening your space…</p>;
   if (!user)
     return (
@@ -10,7 +12,7 @@ export default function AccountGate({ owner = false, next = '/account', children
         <h2>Let’s get you settled in.</h2>
         <p>Sign in to open your account.</p>
         <Link
-          href={`/login?next=${encodeURIComponent(owner ? '/dashboard' : next)}`}
+          href={`/login?next=${encodeURIComponent(owner ? '/dashboard' : next || pathname || '/account')}`}
           className="button"
         >
           Sign in
