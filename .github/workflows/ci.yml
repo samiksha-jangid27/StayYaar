@@ -30,7 +30,19 @@ jobs:
         with:
           node-version: '22.18.0'
           cache: npm
-      - run: npm ci
+      - name: Install locked dependencies
+        shell: bash
+        run: |
+          set -o pipefail
+          npm ci 2>&1 | tee "$RUNNER_TEMP/stayyaar-install.log"
+        # Keep failures visible in the run summary without exposing secrets.
+      - name: Report install failure
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/stayyaar-install.log" ]; then
+            tail -80 "$RUNNER_TEMP/stayyaar-install.log" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - run: npm run format:check
       - run: npm run check
       - name: Preserve mobile bundle metadata
