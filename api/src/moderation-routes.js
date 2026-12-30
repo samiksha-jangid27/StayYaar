@@ -149,7 +149,12 @@ export function moderationRoutes(app, { db, auth, verified, mailerAvailable, wak
           : input.action === 'archive'
             ? 'archived'
             : 'draft';
-      const state = input.action === 'approve' ? 'approved' : 'rejected';
+      const state =
+        input.action === 'approve'
+          ? 'approved'
+          : input.action === 'archive'
+            ? 'withdrawn'
+            : 'rejected';
       await db
         .prepare('UPDATE listings SET status=?,updated_at=? WHERE id=?')
         .run(status, new Date().toISOString(), listing.id);

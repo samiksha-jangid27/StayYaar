@@ -317,6 +317,22 @@ test('reports stay private, are limited to one open report, and decisions are au
         .get().count,
       1,
     );
+    await request(f.app)
+      .post('/api/admin/listings/sunlit-indiranagar/decision')
+      .set('Authorization', staff)
+      .send({ action: 'archive', reason: 'Removed pending correction of the reported charges.' })
+      .expect(200);
+    await request(f.app).get('/api/listings/sunlit-indiranagar').expect(404);
+    const archived = await request(f.app)
+      .get('/api/admin/listings?state=archived')
+      .set('Authorization', staff)
+      .expect(200);
+    const rejected = await request(f.app)
+      .get('/api/admin/listings?state=rejected')
+      .set('Authorization', staff)
+      .expect(200);
+    assert.equal(archived.body.total, 1);
+    assert.equal(rejected.body.total, 0);
   } finally {
     await f.close();
   }
