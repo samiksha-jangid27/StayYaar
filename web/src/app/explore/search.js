@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
@@ -93,14 +93,26 @@ export default function Explore() {
   const params = useSearchParams(),
     router = useRouter(),
     query = params.toString();
-  function submit(e) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget),
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function searchForm(formElement, replace = false) {
+    const form = new FormData(formElement),
       p = new URLSearchParams();
     for (const [k, v] of form) if (v && k !== 'amenities') p.set(k, v);
     const amenities = form.getAll('amenities');
     if (amenities.length) p.set('amenities', amenities.join(','));
-    router.push(`/explore?${p}`);
+    if (replace) router.replace(`/explore?${p}`, { scroll: false });
+    else router.push(`/explore?${p}`);
+  }
+  function submit(e) {
+    e.preventDefault();
+    clearTimeout(timer.current);
+    searchForm(e.currentTarget);
+  }
+  function debounce(e) {
+    const form = e.currentTarget.form;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => searchForm(form, true), 400);
   }
   return (
     <main id="main" className="container content-page">
@@ -116,12 +128,13 @@ export default function Explore() {
           you.
         </p>
       </div>
-      <form key={query} onSubmit={submit} className="filters">
+      <form key={`filters:${query}`} onSubmit={submit} className="filters">
         <div className="filter-grid">
           <label className="field">
             Where would you like to live?
             <input
               name="q"
+              onChange={debounce}
               placeholder="City, locality, or landmark"
               defaultValue={params.get('q') || ''}
             />
@@ -208,7 +221,7 @@ export default function Explore() {
           </div>
         </div>
       </form>
-      <Results key={query} query={query} />
+      <Results key={`results:${query}`} query={query} />
     </main>
   );
 }

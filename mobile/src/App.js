@@ -39,6 +39,7 @@ export default function App() {
     [motion, setMotion] = useState(false);
   const [entry] = useState(() => new Animated.Value(1));
   const account = useRef(null);
+  const pendingFavorites = useRef(new Set());
   const clearAccount = useCallback(() => {
     account.current = null;
     setUser(null);
@@ -153,20 +154,29 @@ export default function App() {
       setNotice('Sign in to save your favourite stays.');
       return;
     }
-    const saved = favorites.some((l) => l.id === listing.id);
-    const version = session.getVersion();
+    if (pendingFavorites.current.has(listing.id)) return;
+    pendingFavorites.current.add(listing.id);
+    const saved = favorites.some((l) => l.id === listing.id),
+      version = session.getVersion();
+    const update = (save) =>
+      setFavorites((previous) =>
+        save
+          ? [listing, ...previous.filter((l) => l.id !== listing.id)]
+          : previous.filter((l) => l.id !== listing.id),
+      );
+    update(!saved);
     try {
       await api.favorite(listing.id, !saved);
-      if (version !== session.getVersion()) return;
-      setFavorites((old) =>
-        saved
-          ? old.filter((l) => l.id !== listing.id)
-          : [listing, ...old.filter((l) => l.id !== listing.id)],
-      );
-    } catch (e) {
-      setNotice(e.message);
+    } catch (error) {
+      if (version === session.getVersion()) {
+        update(saved);
+        setNotice(error.message);
+      }
+    } finally {
+      pendingFavorites.current.delete(listing.id);
     }
   }
+
   function compare(listing) {
     if (comparison.some((l) => l.id === listing.id))
       setComparison((old) => old.filter((l) => l.id !== listing.id));

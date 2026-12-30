@@ -1753,3 +1753,31 @@ select {
     transform: none;
   }
 }
+/* Stable loading geometry and restrained transitions. */
+.skeleton-title {
+  height: 120px;
+  max-width: 650px;
+}
+.listing-card h3 {
+  min-height: 3.15rem;
+}
+.listing-card .card-image img {
+  object-fit: cover;
+}
+.content-page {
+  animation: rise 0.24s ease-out;
+}
+.hero-search input {
+  min-height: 38px;
+}
+.save-button {
+  transition:
+    color 0.15s,
+    transform 0.15s;
+}
+.save-button.is-saved {
+  transform: scale(1.06);
+}
+.filter-actions {
+  min-height: 76px;
+}

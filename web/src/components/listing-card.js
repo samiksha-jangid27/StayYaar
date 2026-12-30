@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import PropertyImage from './property-image';
 import { Heart, MapPin, Plus, Check } from 'lucide-react';
 import { money, monthlyTotal } from '@stayyaar/domain';
 import { useStay } from './providers';
@@ -11,14 +12,7 @@ export default function ListingCard({ listing }) {
     <article className="listing-card">
       <div className="card-image">
         <Link href={`/stays/${listing.id}`} tabIndex={-1} aria-hidden="true">
-          <img
-            src={listing.photos[0]}
-            alt=""
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.src = '/images/open-door.jpg';
-            }}
-          />
+          <PropertyImage src={listing.photos[0]} alt="" />
         </Link>
         <span className="type-tag">{listing.type}</span>
         <button

@@ -31,7 +31,7 @@ export default function Home() {
           <span className="sun-shape" />
           <div className="door-frame">
             <Image
-              src="/images/open-door.jpg"
+              src="/images/open-door.webp"
               alt="A cobalt-blue doorway opening into a sunny, welcoming room. Concept illustration."
               fill
               priority

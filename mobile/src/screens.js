@@ -165,7 +165,7 @@ export function Explore() {
         A room for your routine. A little more clarity. A lot more belonging.
       </Text>
       <View style={s.hero}>
-        <Image source={require('../assets/open-door.jpg')} style={s.heroImage} />
+        <Image source={require('../assets/open-door.webp')} style={s.heroImage} />
       </View>
       <Field
         label="Where to?"

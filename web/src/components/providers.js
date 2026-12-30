@@ -32,6 +32,7 @@ export function Providers({ children }) {
     [notice, setNotice] = useState('');
   const router = useRouter();
   const account = useRef(null);
+  const pendingFavorites = useRef(new Set());
   const rawCompare = useSyncExternalStore(subscribe, snapshot, () => '[]');
   let compare = [];
   try {
@@ -114,23 +115,31 @@ export function Providers({ children }) {
       router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
+    if (pendingFavorites.current.has(listing.id)) return;
+    pendingFavorites.current.add(listing.id);
     const saved = favorites.some((l) => l.id === listing.id);
     const version = session.getVersion();
+    const update = (save) =>
+      setFavorites((previous) =>
+        save
+          ? [listing, ...previous.filter((l) => l.id !== listing.id)]
+          : previous.filter((l) => l.id !== listing.id),
+      );
+    update(!saved);
     try {
       await api.favorite(listing.id, !saved);
-      if (version !== session.getVersion()) return;
-      setFavorites((previous) =>
-        saved
-          ? previous.filter((l) => l.id !== listing.id)
-          : [listing, ...previous.filter((l) => l.id !== listing.id)],
-      );
-      setNotice(
-        saved ? 'Removed from your saved stays.' : 'Stay saved. Find it in your shortlist.',
-      );
+      if (version === session.getVersion())
+        setNotice(saved ? 'Removed from saved stays.' : 'Stay saved.');
     } catch (error) {
-      setNotice(error.message);
+      if (version === session.getVersion()) {
+        update(saved);
+        setNotice(error.message);
+      }
+    } finally {
+      pendingFavorites.current.delete(listing.id);
     }
   }
+
   function toggleCompare(id) {
     if (!compare.includes(id) && compare.length >= 3) {
       setNotice('Compare up to three stays. Remove one to add another.');
