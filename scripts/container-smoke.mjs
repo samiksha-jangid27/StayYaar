@@ -14,7 +14,7 @@ assert.equal((await send(`${web}/api/health`)).status, 200);
 const filter = `q=${randomUUID()}`;
 assert.equal((await send(`${api}/listings?${filter}`)).headers.get('x-cache'), 'MISS');
 assert.equal((await send(`${api}/listings?${filter}`)).headers.get('x-cache'), 'HIT');
-const account = await send(`${api}/auth/register`, {
+const account = await send(`${web}/api/auth/register`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Origin: 'https://stayyaar.test' },
   body: JSON.stringify({
@@ -30,7 +30,7 @@ assert.match(cookie, /HttpOnly/i);
 assert.match(cookie, /Secure/i);
 assert.match(cookie, /SameSite=Lax/i);
 const headers = { Cookie: cookie.split(';')[0] };
-assert.equal((await send(`${api}/auth/me`, { headers })).status, 200);
+assert.equal((await send(`${web}/api/auth/me`, { headers })).status, 200);
 assert.equal((await send(`${api}/owner/listings`, { headers })).status, 403);
 assert.equal((await send('http://api:4000/internal/metrics')).status, 404);
 console.log('Container smoke passed: website, API proxy, Redis cache, secure sessions and RBAC.');

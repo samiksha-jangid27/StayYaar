@@ -1,0 +1,37 @@
+name: Encrypted PostgreSQL backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 0'
+permissions:
+  contents: read
+concurrency:
+  group: postgres-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    # Dormant until the operator supplies a public age recipient and private DB URL.
+    if: vars.BACKUP_RECIPIENT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_RECIPIENT: ${{ vars.BACKUP_RECIPIENT }}
+    steps:
+      - name: Install the established age encryption tool
+        run: sudo apt-get update -qq && sudo apt-get install -y age
+      - name: Stream the snapshot directly into encryption
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL"
+          umask 077
+          docker run --rm -e DATABASE_URL postgres:18-alpine sh -c 'exec pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL"' |
+            age -r "$BACKUP_RECIPIENT" -o "$RUNNER_TEMP/stayyaar.dump.age"
+          test "$(stat -c%s "$RUNNER_TEMP/stayyaar.dump.age")" -le 52428800
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-postgres-backup
+          path: ${{ runner.temp }}/stayyaar.dump.age
+          retention-days: 7
+          if-no-files-found: error
