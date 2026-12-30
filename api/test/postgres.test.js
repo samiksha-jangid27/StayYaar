@@ -188,3 +188,167 @@ test(
     }
   },
 );
+
+test(
+  'PostgreSQL account and review lifecycle holds across two API instances',
+  { skip: !process.env.POSTGRES_TEST_URL, timeout: 60000 },
+  async () => {
+    const schema = `accounts_${randomUUID().replaceAll('-', '')}`;
+    const db = await openPostgresDatabase(process.env.POSTGRES_TEST_URL, { schema });
+    const other = await openPostgresDatabase(process.env.POSTGRES_TEST_URL, { schema });
+    const source = openDatabase(':memory:');
+    const { createWorker } = await import('../src/queue.js');
+    const { accountJobHandlers } = await import('../src/account-jobs.js');
+    const delivered = [];
+    const handlers = accountJobHandlers(db, {
+      webOrigin: 'https://stayyaar.test',
+      mailer: { send: async (m) => delivered.push(m) },
+    });
+    const worker = createWorker(db, handlers, { logger: () => {} }),
+      secondWorker = createWorker(other, handlers, { logger: () => {} });
+    const options = {
+      rateLimits: false,
+      logger: () => {},
+      mailerAvailable: true,
+      requireEmailVerification: true,
+      requireOwnerInvitations: true,
+      requireListingReview: true,
+    };
+    const a = createApp(db, options),
+      b = createApp(other, options);
+    const login = async (app, email, password = DEMO_PASSWORD) =>
+      `Bearer ${(await request(app).post('/api/auth/login').set('X-Session-Mode', 'bearer').send({ email, password }).expect(200)).body.token}`;
+    const token = async (topic) =>
+      JSON.parse(
+        (
+          await db
+            .prepare(
+              "SELECT payload FROM background_jobs WHERE topic=? AND state='pending' ORDER BY created_at DESC LIMIT 1",
+            )
+            .get(topic)
+        ).payload,
+      ).token;
+    try {
+      await seedDemo(source);
+      source
+        .prepare('INSERT INTO users VALUES (?,?,?,?,?,?)')
+        .run(
+          'removed-fixture',
+          'Deleted account',
+          'removed@deleted.invalid',
+          '$disabled$fixture',
+          'seeker',
+          new Date().toISOString(),
+        );
+      source
+        .prepare(
+          "INSERT INTO account_security (user_id,disabled,erasure_state) VALUES (?,1,'pending')",
+        )
+        .run('removed-fixture');
+      await importSqlite(source, db, { allowDemo: true });
+      assert.equal(
+        (
+          await db
+            .prepare('SELECT disabled FROM account_security WHERE user_id=?')
+            .get('removed-fixture')
+        ).disabled,
+        1,
+      );
+      assert.equal(
+        Number(
+          (
+            await db
+              .prepare("SELECT count(*) AS n FROM background_jobs WHERE kind='account-erasure'")
+              .get()
+          ).n,
+        ),
+        1,
+      );
+
+      for (const id of ['demo-owner', 'demo-seeker'])
+        await db
+          .prepare('INSERT INTO account_security (user_id,verified_at) VALUES (?,?)')
+          .run(id, Date.now());
+      await db.prepare('INSERT INTO staff_members VALUES (?,?)').run('demo-owner', Date.now());
+      const staff = await login(a, 'owner@stayyaar.demo');
+      const seeker = await login(b, 'guest@stayyaar.demo');
+      await request(a)
+        .post('/api/admin/owner-invitations')
+        .set('Authorization', staff)
+        .send({ email: 'guest@stayyaar.demo' })
+        .expect(202);
+      const invite = await token('owner-invite');
+      await Promise.all([worker.runOnce(), secondWorker.runOnce()]);
+      for (let n = 0; n < 3; n++) if (!(await worker.runOnce())) break;
+      assert.equal(delivered.length, 1);
+      await request(b)
+        .post('/api/account/owner-invitation')
+        .set('Authorization', seeker)
+        .send({ token: invite })
+        .expect(200);
+      const original = (await request(a).get('/api/listings/sunlit-indiranagar').expect(200)).body
+        .listing;
+      const created = await request(b)
+        .post('/api/owner/listings')
+        .set('Authorization', seeker)
+        .send({
+          ...listingInput(original),
+          title: 'Cross instance review fixture',
+          status: 'published',
+        })
+        .expect(201);
+      const id = created.body.listing.id;
+      await request(a).get(`/api/listings/${id}`).expect(404);
+      const decisions = await Promise.all(
+        [a, b].map((app) =>
+          request(app)
+            .post(`/api/admin/listings/${id}/decision`)
+            .set('Authorization', staff)
+            .send({ action: 'approve' }),
+        ),
+      );
+      assert.deepEqual(decisions.map((r) => r.status).sort(), [200, 409]);
+      const published = (await request(b).get(`/api/listings/${id}`).expect(200)).body.listing;
+      assert.equal(published.verification, 'Not verified');
+      assert.equal(published.review, undefined);
+      await request(a)
+        .post('/api/auth/password-reset/request')
+        .send({ email: 'guest@stayyaar.demo' })
+        .expect(202);
+      const reset = await token('reset');
+      const resets = await Promise.all(
+        [a, b].map((app) =>
+          request(app)
+            .post('/api/auth/password-reset/confirm')
+            .send({ token: reset, password: 'ReplacementPassphrase!42' }),
+        ),
+      );
+      assert.deepEqual(resets.map((r) => r.status).sort(), [200, 400]);
+      await request(a).get('/api/auth/me').set('Authorization', seeker).expect(401);
+      const renewed = await login(b, 'guest@stayyaar.demo', 'ReplacementPassphrase!42');
+      await request(a)
+        .post('/api/account/close')
+        .set('Authorization', renewed)
+        .send({ password: 'ReplacementPassphrase!42' })
+        .expect(202);
+      await request(b).get(`/api/listings/${id}`).expect(404);
+      await request(b).get('/api/auth/me').set('Authorization', renewed).expect(401);
+      for (let n = 0; n < 6; n++) if (!(await worker.runOnce())) break;
+      assert.equal(
+        (
+          await db
+            .prepare('SELECT erasure_state FROM account_security WHERE user_id=?')
+            .get('demo-seeker')
+        ).erasure_state,
+        'complete',
+      );
+    } finally {
+      await worker.stop();
+      await secondWorker.stop();
+      source.close();
+      await other.close();
+      await db.exec(`DROP SCHEMA "${schema}" CASCADE`);
+      await db.close();
+    }
+  },
+);

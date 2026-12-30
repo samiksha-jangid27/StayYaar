@@ -4,6 +4,20 @@ import compression from 'compression';
 import { RedisStore } from 'rate-limit-redis';
 import { searchListingsAsync } from './search.js';
 import { asyncStorage } from './storage.js';
+import { HttpError, fail } from './errors.js';
+import {
+  accountColumns,
+  accountJoins,
+  getAccount,
+  markVerified,
+  queueAction,
+  consumeInvitation,
+  lockAccounts,
+  requireActive,
+} from './accounts.js';
+import { accountRoutes } from './account-routes.js';
+import { moderationRoutes } from './moderation-routes.js';
+import { moderationColumns, moderationJoin, ownerListing, updateReview } from './moderation.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -28,16 +42,7 @@ import {
   startSession,
 } from './auth.js';
 
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 const dummyHash = hashPassword('dummy-password-not-an-account');
-const fail = (status, message) => {
-  throw new HttpError(status, message);
-};
 
 export function createApp(
   database,
@@ -45,6 +50,11 @@ export function createApp(
     origins = ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:8081'],
     rateLimits = true,
     redis = null,
+    mailerAvailable = false,
+    wakeJobs = () => {},
+    requireEmailVerification = process.env.NODE_ENV === 'production',
+    requireOwnerInvitations = process.env.NODE_ENV === 'production',
+    requireListingReview = process.env.NODE_ENV === 'production',
     logger = process.env.NODE_ENV === 'test' ? () => {} : undefined,
   } = {},
 ) {
@@ -53,6 +63,11 @@ export function createApp(
   const monitoring = instrument({ logger });
   const cache = createSearchCache(redis);
   app.use(monitoring.middleware);
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api/') && req.path !== '/api/health')
+      res.once('finish', () => wakeJobs());
+    next();
+  });
   app.use(
     compression({
       filter: (req, res) =>
@@ -102,17 +117,26 @@ export function createApp(
     if (token)
       req.user = await db
         .prepare(
-          'SELECT u.* FROM users u JOIN sessions s ON s.user_id = u.id WHERE s.token_hash = ? AND s.expires_at > ?',
+          `SELECT ${accountColumns} FROM users u ${accountJoins} JOIN sessions active_session ON active_session.user_id=u.id WHERE active_session.token_hash=? AND active_session.expires_at>? AND COALESCE(a.disabled,0)=0`,
         )
         .get(hashToken(token), Date.now());
+    if (req.user) req.user.requires_email_verification = requireEmailVerification;
     next();
   });
   const auth = (req, _res, next) =>
     req.user ? next() : next(new HttpError(401, 'Please sign in to continue'));
   const owner = (req, _res, next) =>
     req.user?.role === 'owner' ? next() : next(new HttpError(403, 'An owner account is required'));
-  const getListing = async (id) =>
-    publicListing(await db.prepare('SELECT * FROM listings WHERE id = ?').get(id));
+  const verified = (req, _res, next) =>
+    !requireEmailVerification || req.user?.verified_at
+      ? next()
+      : next(new HttpError(403, 'Confirm your email from your account page to continue'));
+  const getListing = async (id, ownerId) => {
+    const row = await db
+      .prepare(`SELECT ${moderationColumns} FROM listings l ${moderationJoin} WHERE l.id=?`)
+      .get(id);
+    return row && row.owner_id === ownerId ? ownerListing(row) : publicListing(row);
+  };
   const authLimiter = rateLimits
     ? rateLimit({
         store: store('stayyaar:limits:auth:'),
@@ -127,35 +151,69 @@ export function createApp(
     await db.prepare('SELECT 1').get();
     res.json({ status: 'ok', service: 'stayyaar-api' });
   });
+  accountRoutes(app, {
+    db,
+    auth,
+    authLimiter,
+    mailerAvailable,
+    wakeJobs,
+    requireEmailVerification,
+  });
+  moderationRoutes(app, { db, auth, verified, mailerAvailable, wakeJobs });
   app.post('/api/auth/register', authLimiter, async (req, res) => {
     const input = registerSchema.parse(req.body);
     if (await db.prepare('SELECT id FROM users WHERE email = ?').get(input.email))
       fail(409, 'An account already exists with this email');
-    const user = { ...input, id: randomUUID(), createdAt: new Date().toISOString() };
+    const user = {
+      ...input,
+      id: randomUUID(),
+      createdAt: new Date().toISOString(),
+      requires_email_verification: requireEmailVerification,
+    };
     const passwordHash = await hashPassword(input.password);
     try {
-      await db
-        .prepare('INSERT INTO users VALUES (?, ?, ?, ?, ?, ?)')
-        .run(user.id, user.name, user.email, passwordHash, user.role, user.createdAt);
+      await db.transaction(async () => {
+        const invited =
+          input.role === 'owner' && (requireOwnerInvitations || input.invitationToken);
+        if (invited) await consumeInvitation(db, input.email, input.invitationToken);
+        await db
+          .prepare('INSERT INTO users VALUES (?, ?, ?, ?, ?, ?)')
+          .run(user.id, user.name, user.email, passwordHash, user.role, user.createdAt);
+        if (invited) {
+          await markVerified(db, user.id);
+          user.verified_at = Date.now();
+        } else if (mailerAvailable) await queueAction(db, user, 'verify');
+      });
     } catch (error) {
       if (error.errcode === 2067 || error.code === '23505')
         fail(409, 'An account already exists with this email');
       throw error;
     }
     res.status(201).json(await startSession(db, req, res, user));
+    wakeJobs(true);
   });
   app.post('/api/auth/login', authLimiter, async (req, res) => {
     const input = loginSchema.parse(req.body);
-    const user = await db.prepare('SELECT * FROM users WHERE email = ?').get(input.email);
+    const user = await getAccount(db, 'email', input.email);
+    if (user) user.requires_email_verification = requireEmailVerification;
     // Always run the derivation, including for an unknown email.
     const stored = user?.password_hash || (await dummyHash);
     const valid = await verifyPassword(input.password, stored);
     if (!user || !valid) fail(401, 'Email or password is incorrect');
-    if (!stored.startsWith('$argon2id$'))
-      await db
-        .prepare('UPDATE users SET password_hash=? WHERE id=?')
-        .run(await hashPassword(input.password), user.id);
-    res.json(await startSession(db, req, res, user));
+    const upgradedHash = stored.startsWith('$argon2id$')
+      ? null
+      : await hashPassword(input.password);
+    const result = await db.transaction(async () => {
+      await lockAccounts(db, [user.id]);
+      const current = await requireActive(db, user.id);
+      if (current.password_hash !== stored)
+        fail(401, 'Your account changed. Please sign in again.');
+      if (upgradedHash)
+        await db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(upgradedHash, user.id);
+      current.requires_email_verification = requireEmailVerification;
+      return startSession(db, req, res, current);
+    });
+    res.json(result);
   });
   app.get('/api/auth/me', auth, (req, res) => res.json({ user: publicUser(req.user) }));
   app.post('/api/auth/logout', async (req, res) => {
@@ -183,7 +241,7 @@ export function createApp(
     res.set('X-Cache', 'MISS').json(result);
   });
   app.get('/api/listings/:id', async (req, res) => {
-    const listing = await getListing(req.params.id);
+    const listing = await getListing(req.params.id, req.user?.id);
     if (!listing || (listing.status !== 'published' && listing.ownerId !== req.user?.id))
       fail(404, 'Stay not found');
     res.json({ listing });
@@ -200,11 +258,15 @@ export function createApp(
     }),
   );
   app.put('/api/favorites/:id', auth, async (req, res) => {
-    const listing = await getListing(req.params.id);
-    if (!listing || listing.status !== 'published') fail(404, 'Stay not found');
-    await db
-      .prepare('INSERT INTO favorites VALUES (?, ?) ON CONFLICT(user_id,listing_id) DO NOTHING')
-      .run(req.user.id, listing.id);
+    await db.transaction(async () => {
+      await lockAccounts(db, [req.user.id]);
+      await requireActive(db, req.user.id);
+      const listing = await getListing(req.params.id);
+      if (!listing || listing.status !== 'published') fail(404, 'Stay not found');
+      await db
+        .prepare('INSERT INTO favorites VALUES (?, ?) ON CONFLICT(user_id,listing_id) DO NOTHING')
+        .run(req.user.id, listing.id);
+    });
     res.json({ saved: true });
   });
   app.delete('/api/favorites/:id', auth, async (req, res) => {
@@ -213,7 +275,7 @@ export function createApp(
       .run(req.user.id, req.params.id);
     res.json({ saved: false });
   });
-  app.post('/api/listings/:id/inquiries', auth, async (req, res) => {
+  app.post('/api/listings/:id/inquiries', auth, verified, async (req, res) => {
     const input = inquirySchema.parse(req.body);
     const idempotencyKey = req.get('idempotency-key');
     if (idempotencyKey && !/^[a-zA-Z0-9_-]{16,128}$/.test(idempotencyKey))
@@ -221,8 +283,11 @@ export function createApp(
     const fingerprint = createHash('sha256')
       .update(JSON.stringify({ listing: req.params.id, ...input }))
       .digest('hex');
+    const target = await getListing(req.params.id);
+    if (!target) fail(404, 'Stay not found');
     const result = await db.transaction(async () => {
-      await db.lockUser?.(req.user.id);
+      await lockAccounts(db, [req.user.id, target.ownerId]);
+      await requireActive(db, req.user.id);
       await db.prepare('DELETE FROM idempotency_records WHERE expires_at < ?').run(Date.now());
       if (idempotencyKey) {
         const existing = await db
@@ -323,16 +388,26 @@ export function createApp(
     res.json({
       listings: (
         await db
-          .prepare('SELECT * FROM listings WHERE owner_id = ? ORDER BY updated_at DESC')
+          .prepare(
+            `SELECT ${moderationColumns} FROM listings l ${moderationJoin} WHERE l.owner_id=? ORDER BY l.updated_at DESC`,
+          )
           .all(req.user.id)
-      ).map(publicListing),
+      ).map(ownerListing),
     }),
   );
   app.post('/api/owner/listings', auth, owner, async (req, res) => {
     const input = listingSchema.parse(req.body);
+    if (input.status === 'published' && requireEmailVerification && !req.user.verified_at)
+      fail(403, 'Confirm your email before requesting publication');
+    const stored = {
+      ...input,
+      status: input.status === 'published' && requireListingReview ? 'draft' : input.status,
+    };
     const id = randomUUID(),
       now = new Date().toISOString();
     await db.transaction(async () => {
+      await lockAccounts(db, [req.user.id]);
+      await requireActive(db, req.user.id);
       await db
         .prepare('INSERT INTO listings VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)')
         .run(
@@ -341,20 +416,29 @@ export function createApp(
           input.city,
           input.type,
           monthlyTotal(input),
-          input.status,
-          JSON.stringify(input),
+          stored.status,
+          JSON.stringify(stored),
           now,
           now,
         );
+      await updateReview(db, id, input.status, requireListingReview);
       await db.prepare('UPDATE cache_state SET revision=revision+1 WHERE id=1').run();
     });
-    res.status(201).json({ listing: await getListing(id) });
+    res.status(201).json({ listing: await getListing(id, req.user.id) });
   });
   app.put('/api/owner/listings/:id', auth, owner, async (req, res) => {
     const listing = await getListing(req.params.id);
     if (!listing || listing.ownerId !== req.user.id) fail(404, 'Stay not found');
     const input = listingSchema.parse(req.body);
+    if (input.status === 'published' && requireEmailVerification && !req.user.verified_at)
+      fail(403, 'Confirm your email before requesting publication');
+    const stored = {
+      ...input,
+      status: input.status === 'published' && requireListingReview ? 'draft' : input.status,
+    };
     await db.transaction(async () => {
+      await lockAccounts(db, [req.user.id]);
+      await requireActive(db, req.user.id);
       await db
         .prepare(
           'UPDATE listings SET city=?, type=?, monthly_total=?, status=?, details=?, updated_at=? WHERE id=? AND owner_id=?',
@@ -363,15 +447,16 @@ export function createApp(
           input.city,
           input.type,
           monthlyTotal(input),
-          input.status,
-          JSON.stringify(input),
+          stored.status,
+          JSON.stringify(stored),
           new Date().toISOString(),
           listing.id,
           req.user.id,
         );
+      await updateReview(db, listing.id, input.status, requireListingReview);
       await db.prepare('UPDATE cache_state SET revision=revision+1 WHERE id=1').run();
     });
-    res.json({ listing: await getListing(listing.id) });
+    res.json({ listing: await getListing(listing.id, req.user.id) });
   });
   app.use((_req, _res, next) => next(new HttpError(404, 'Endpoint not found')));
   app.use((error, req, res, _next) => {

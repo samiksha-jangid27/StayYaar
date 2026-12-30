@@ -2,6 +2,10 @@ import { createClient } from 'redis';
 import { openDatabase } from './database.js';
 import { createApp } from './app.js';
 import { openPostgresDatabase } from './postgres.js';
+import { asyncStorage } from './storage.js';
+import { createMailer, createBrevoMailer } from './mail.js';
+import { createWorker } from './queue.js';
+import { accountJobHandlers } from './account-jobs.js';
 
 const production = process.env.NODE_ENV === 'production';
 if (
@@ -48,7 +52,35 @@ if (production && process.env.DEPLOYMENT_TARGET === 'free' && !process.env.DATAB
 const db = process.env.DATABASE_URL
   ? await openPostgresDatabase(process.env.DATABASE_URL)
   : openDatabase();
-const app = createApp(db, { origins, redis });
+const storage = asyncStorage(db);
+if (production && (await storage.prepare('SELECT id FROM listings WHERE is_demo<>0 LIMIT 1').get()))
+  throw new Error('Production cannot serve demo inventory');
+if (process.env.MAIL_PROVIDER && !['smtp', 'brevo'].includes(process.env.MAIL_PROVIDER))
+  throw new Error('Unsupported MAIL_PROVIDER');
+const mailer =
+  process.env.MAIL_PROVIDER === 'brevo'
+    ? createBrevoMailer({ apiKey: process.env.BREVO_API_KEY, from: process.env.MAIL_FROM })
+    : process.env.SMTP_HOST
+      ? createMailer({
+          host: process.env.SMTP_HOST,
+          port: Number(process.env.SMTP_PORT || 465),
+          user: process.env.SMTP_USER,
+          password: process.env.SMTP_PASSWORD,
+          from: process.env.MAIL_FROM,
+        })
+      : null;
+const worker = createWorker(
+  storage,
+  accountJobHandlers(storage, { mailer, webOrigin: origins[0] }),
+);
+const app = createApp(db, {
+  origins,
+  redis,
+  mailerAvailable: Boolean(mailer),
+  wakeJobs: worker.wake,
+});
+// Request-driven discovery lets an idle Free database sleep. Known retries use deadlines.
+worker.wake(true);
 // Configure only an explicitly supplied proxy chain; do not blindly trust forwarded IPs.
 if (process.env.TRUST_PROXY)
   app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : process.env.TRUST_PROXY.split(','));
@@ -62,6 +94,8 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     const deadline = setTimeout(() => process.exit(1), 25000);
     deadline.unref();
     server.close(async () => {
+      await worker.stop();
+      mailer?.close();
       await db.close();
       await redis?.quit();
       process.exit(0);
