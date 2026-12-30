@@ -99,3 +99,11 @@ Deploy the API as one long-running Node process with a persistent disk and backu
 - [Expo monorepos](https://docs.expo.dev/guides/monorepos/)
 - [Expo SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/)
 - [Node SQLite](https://nodejs.org/api/sqlite.html)
+
+## Account security and durable work
+
+Application migrations run transactionally under a startup lock. Separate account-security and staff-membership tables keep public seeker/host roles from granting moderation access. Account-level advisory locks in PostgreSQL (serial transactions in SQLite) order closure, password changes, sensitive writes and moderation decisions. Login rechecks the verified password hash under that lock before issuing a session.
+
+Email verification/reset actions store hashed, expiring tokens; a private queued email temporarily stores the raw token needed for delivery. Browser fragments keep tokens out of request URLs. The queue lives in the same durable database, uses leases and PostgreSQL `SKIP LOCKED`, and acknowledges only the current lease. Retries are bounded; email transport errors retain codes without response bodies. Idle Free deployments discover work at startup/on requests, so sleeping hosts can delay processing.
+
+Account closure hides listings and revokes access in the request transaction, then redacts content in bounded background batches. Private reports, review decisions and staff audit history support operator workflows. They do not replace identity/ownership verification, a safety process or legal review. See [the operating guide](ACCOUNTS_AND_MODERATION.md) for email setup, staff bootstrap, retry handling and the version-2 rollback boundary.

@@ -16,7 +16,8 @@ The launch budget is **₹0**. [Free pilot setup](deploy/FREE_HOSTING.md) uses p
 
 - Search published stays by city, locality, type, known monthly budget, availability, minimum stay, and amenities. Sort and paginate results; share the web search URL.
 - Inspect photos, itemised costs, notice periods, same-bedroom occupancy, and the wider household.
-- Create seeker or owner accounts. Save favourites across clients and compare up to three stays.
+- Create seeker accounts; invited hosts can manage listings. Save favourites across clients and compare up to three stays.
+- Verify email, recover passwords and close accounts. Production publication requires staff review; private listing reports and an audited staff console support moderation. [Account and moderation setup](docs/ACCOUNTS_AND_MODERATION.md).
 - Send an enquiry and track it. Owners can accept or decline a conversation; senders can cancel a pending enquiry.
 - Create, edit, publish, draft, and archive properties in the owner studio on **both clients**.
 - Use responsive web layouts, keyboard-accessible controls, and reduced-motion-aware entrance animations.

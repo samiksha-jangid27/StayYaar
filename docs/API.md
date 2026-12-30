@@ -81,3 +81,31 @@ Read-only response fields include `id`, `ownerId`, timestamps, `isDemo`, `verifi
 ```
 
 Usual statuses: 401 unauthenticated, 403 forbidden, 404 missing/inaccessible, 409 duplicate or resolved state, 413 oversized JSON, 422 validation, 429 rate limited, 500 generic internal error. Auth and general rate-limit middleware may return a plain-text 429; the shared client handles non-JSON errors with a generic fallback. Internal exception details are not returned to clients.
+
+## Account access and private moderation
+
+Production defaults require verified inboxes, host invitations and staff approval. Local/demo defaults allow the earlier discovery workflow. Tests explicitly enable production policies without contacting real email providers.
+
+| Method | Route                              | Access / effect                                                                             |
+| ------ | ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| POST   | `/auth/password-reset/request`     | `{email}`; generic 202 for known/unknown accounts, 503 if delivery unconfigured             |
+| POST   | `/auth/password-reset/confirm`     | `{token,password}`; one-use token, changes hash and revokes account sessions                |
+| POST   | `/auth/email-verification/request` | Signed in; requests a verification email with resend cooldown                               |
+| POST   | `/auth/email-verification/confirm` | `{token}`; one-use inbox confirmation                                                       |
+| PATCH  | `/account`                         | Signed in; strict `{name}` only                                                             |
+| POST   | `/account/owner-invitation`        | Signed in; `{token}` upgrades the email-bound invitee to host                               |
+| POST   | `/account/close`                   | Signed in; `{password}` disables and anonymises account, archives inventory, queues cleanup |
+| POST   | `/listings/:id/reports`            | Signed in and verified in production; `{category,message}` creates a private report         |
+| GET    | `/admin/overview`                  | Verified staff; review/report/job counts                                                    |
+| GET    | `/admin/listings`                  | Verified staff; `state=pending                                                              | published              | archived                                          | rejected`, `page`, `limit` |
+| POST   | `/admin/listings/:id/decision`     | Verified staff; `{action:approve                                                            | reject                 | archive,reason}`; reject/archive require a reason |
+| GET    | `/admin/reports`                   | Verified staff; `state=open                                                                 | reviewed               | dismissed`, `page`, `limit`                       |
+| PATCH  | `/admin/reports/:id`               | Verified staff; `{state:reviewed                                                            | dismissed,resolution}` |
+| POST   | `/admin/owner-invitations`         | Verified staff; `{email}` queues a three-day host invitation                                |
+| GET    | `/admin/jobs`                      | Verified staff; paginated metadata without token payloads                                   |
+| POST   | `/admin/jobs/:id/retry`            | Verified staff; retries only failed account-erasure jobs                                    |
+| GET    | `/admin/audit`                     | Verified staff; paginated decision history                                                  |
+
+All routes retain the `/api` prefix. Staff lists default to 20 items, maximum 50. User DTOs include `emailVerified`, `isAdmin` and `requiresEmailVerification`; client display is advisory and the API remains authoritative. Signup cannot supply staff privileges. Owner-only listing responses include private `review` state/reason; public discovery never includes review notes, reporter identity or owner email.
+
+On the live platform, `status=published` in an owner save is a publication **request**: storage remains draft/pending until staff approval. Editing and requesting publication again requires another review. The approval is not property verification and does not change the public “Not verified” label.

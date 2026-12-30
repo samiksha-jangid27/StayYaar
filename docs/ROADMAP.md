@@ -12,7 +12,7 @@ Native sign-in, saved stays, SecureStore restoration after restart, expiry recov
 
 - Test real iOS/Android installations, SecureStore lifecycle, keyboard and screen-reader flows, network loss, and session expiry.
 - Deploy staging with HTTPS and persistent storage; test backup/restore and collect real monitoring data.
-- Add email verification, account recovery and deletion, listing reporting/moderation, and request IDs with privacy-conscious logging.
+- Configure and acceptance-test the implemented email verification/recovery, account closure and listing-report/review flows with actual providers. Define who handles reports and cleanup failures.
 - Define property and owner verification operationally before introducing any verified badge.
 - Add image upload, size/type validation and content moderation rather than relying on external photo URLs.
 - Complete legal/privacy notices and an actual owner/tenant data-handling process.

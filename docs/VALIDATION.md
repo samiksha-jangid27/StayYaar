@@ -77,3 +77,11 @@ The initial iOS 26.4 test device stalled during operating-system migration; no s
 - Docker image execution; the installed Docker CLI had no running daemon.
 
 The GitHub workflow repeats formatting, lint, tests and both build checks. The [first complete remote run](https://github.com/samiksha-jangid27/StayYaar/actions/runs/46310646272) passed the full pipeline on Node 22. The latest commit status is available on the repository’s Actions tab.
+
+## Account and moderation addition
+
+Local validation of this addition passed 60 tests with three service-dependent skips (two PostgreSQL journeys and one Redis integration). The suite includes single-use verification/reset, session revocation, invitation email binding, private reports, staff decisions, account closure/redaction, migration idempotency, job leases/retry ceilings and backup access revocation. TLS SMTP was exercised against a local test server with a disposable trusted certificate; HTTPS email used a stubbed provider. No real email was sent.
+
+The Next production build and Expo iOS/Android/web exports passed. The audit reported zero known advisories. Browser checks used an isolated in-memory fixture API and verified cookie sign-in/out, the actual email-confirmation button and fragment removal, unavailable-email feedback, staff list rendering and mobile account controls. Website account layouts had document width equal to viewport width at 320px and 390px. Staff and React Native web account views had no horizontal overflow at 390px and no console warnings/errors during inspection. New native controls were inspected in the **React Native web preview**, not a new signed-device walkthrough.
+
+Screens: [website account](images/account-controls.jpg), [phone website](images/account-phone.jpg), [staff console](images/staff-console.jpg), [React Native web account](images/mobile-account-preview.jpg). Live email delivery, provider accounts, physical-device behaviour and public deployment remain unverified. Remote CI results are recorded separately once its service-backed run completes.

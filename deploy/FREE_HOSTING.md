@@ -21,10 +21,11 @@ Account owners must complete signup and accept each provider's terms themselves.
 
 1. Create a **Neon Free** project and an empty PostgreSQL 17 database. Copy the pooled connection URL privately; preserve its SSL settings. No demo seeding is needed: the API creates its schema at startup. Keep a direct connection URL separately for backup operations.
 2. Create **Upstash Redis on Free**. Obtain the `rediss://` connection URL, including its password. Do not put this URL into frontend environment variables.
-3. Create the **Render Free** API from this repository's `render.yaml` Blueprint. It declares exactly one Free web service and no paid disks or databases. Supply `DATABASE_URL`, `REDIS_URL` and `WEB_ORIGINS`. If the website URL is not known yet, temporarily use `https://setup.invalid` as the origin, then replace it before testing browser sign-in. `METRICS_TOKEN` is generated privately. Health check: `/api/health`.
-4. Import this repository into **Netlify Free**, selecting **web** as the **Package directory** and leaving **Base directory unset**. The checked-in `web/netlify.toml` builds from the workspace root and publishes `web/.next`. Set `API_ORIGIN` to the actual HTTPS Render origin, such as `https://YOUR-SERVICE.onrender.com`, without `/api`. This URL is the only backend setting the website needs. Netlify's Next adapter handles the `/api` rewrite and forwards session cookies.
-5. Replace Render's `WEB_ORIGINS` with the exact Netlify HTTPS origin, without a trailing slash. Redeploy the API. Keep production deploys on commits whose GitHub checks pass; the Render Blueprint uses `checksPass`.
-6. Open the website, create an account, sign out/in, search, save a stay, and exercise the owner/enquiry flow using real pilot data. Verify that an API restart preserves the account. Check the provider dashboards for usage and errors before inviting more people.
+3. Create a **Brevo Free** email account and verify a sender address. Its HTTPS email API avoids Render’s blocked SMTP ports. Keep the API key private. Free sending currently allows 300/day; sender acceptance and real delivery must be tested. [Detailed email and staff setup](../docs/ACCOUNTS_AND_MODERATION.md).
+4. Create the **Render Free** API from this repository's `render.yaml` Blueprint. It declares exactly one Free web service and no paid disks or databases. Supply `DATABASE_URL`, `REDIS_URL`, `WEB_ORIGINS`, `BREVO_API_KEY` and `MAIL_FROM` (the verified sender email). `MAIL_PROVIDER=brevo` is prepared in the Blueprint. If the website URL is not known yet, temporarily use `https://setup.invalid` as the origin, then replace it before testing browser sign-in. `METRICS_TOKEN` is generated privately. Health check: `/api/health`.
+5. Import this repository into **Netlify Free**, selecting **web** as the **Package directory** and leaving **Base directory unset**. The checked-in `web/netlify.toml` builds from the workspace root and publishes `web/.next`. Set `API_ORIGIN` to the actual HTTPS Render origin, such as `https://YOUR-SERVICE.onrender.com`, without `/api`. This URL is the only backend setting the website needs. Netlify's Next adapter handles the `/api` rewrite and forwards session cookies.
+6. Replace Render's `WEB_ORIGINS` with the exact Netlify HTTPS origin, without a trailing slash. Redeploy the API. Keep production deploys on commits whose GitHub checks pass; the Render Blueprint uses `checksPass`.
+7. Open the website, create an account, confirm its inbox, sign out/in, search and save a stay. Bootstrap a verified staff account with the trusted local `npm run staff -- grant account@email` command. Invite a host, submit a listing for staff review and exercise the owner/enquiry/report flow using genuine pilot data. Verify that an API restart preserves the account. Check the provider dashboards for usage and errors before inviting more people.
 
 The API image sets `DEPLOYMENT_TARGET=free` and refuses to use local SQLite. This prevents an apparently working deployment from silently losing accounts on restart. `TRUST_PROXY=1` assumes Render's immediate proxy; reassess it if the proxy chain changes. Shared proxy IPs can reduce the effective per-IP rate allowance.
 
@@ -46,7 +47,7 @@ Keep SQLite for local development. To migrate genuine local inventory, stop writ
 npm run db:import -- /private/path/snapshot.sqlite
 ```
 
-The importer requires an empty destination, copies accounts/listings/favourites/enquiries in one transaction, checks row counts and omits sessions/idempotency records. Users must sign in again. Demo inventory is refused. Keep the original snapshot until you have checked the hosted data; this command does not overwrite the source.
+The importer requires an empty destination, copies accounts/listings/favourites/enquiries in one transaction, checks row counts and omits sessions/idempotency records. Users must sign in again. Disabled-account flags and pending erasure are preserved; real published inventory returns to review. Demo inventory is refused. Keep the original snapshot until you have checked the hosted data; this command does not overwrite the source.
 
 ## Encrypted off-host PostgreSQL backups
 
@@ -60,10 +61,10 @@ Rehearse a restore into a **new empty database**, never over the live one:
 umask 077
 age -d -i /private/path/backup-key.txt stayyaar.dump.age > /private/path/stayyaar.dump
 pg_restore --no-owner --no-acl --exit-on-error --dbname="$RESTORE_DATABASE_URL" /private/path/stayyaar.dump
-psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'DELETE FROM sessions; DELETE FROM idempotency_records;'
+psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'DELETE FROM sessions; DELETE FROM idempotency_records; DELETE FROM auth_actions; DELETE FROM owner_invitations; DELETE FROM staff_members; DELETE FROM background_jobs WHERE kind=$$email$$; UPDATE background_jobs SET state=$$pending$$,lease_token=NULL,lease_until=NULL,run_at=0 WHERE kind=$$account-erasure$$ AND state=$$processing$$;'
 ```
 
-Check row counts and representative accounts/stays, then switch the API's secret connection URL deliberately. Restored users must sign in again. The workflow uses a PostgreSQL 18 dump client; keep restore tools compatible with the dump format. Provider restore history is useful but is not a substitute for a tested off-host backup.
+Check row counts and representative accounts/stays, then switch the API's secret connection URL deliberately. Restored users must sign in again. Regrant staff deliberately, resume cleanup work and reconcile post-snapshot deletion requests before reopening traffic. Never roll back to a binary predating the account-security migration; see the [version compatibility boundary](../docs/ACCOUNTS_AND_MODERATION.md#schema-version-and-recovery-boundary). The workflow uses a PostgreSQL 18 dump client; keep restore tools compatible with the dump format. Provider restore history is useful but is not a substitute for a tested off-host backup.
 
 ## Release limits
 

@@ -23,6 +23,11 @@ The current budget is **₹0**. The repository is prepared for a Free-tier pilot
 - Browser-install manifest/icons and a public offline reconnect notice. Private data and API responses are never cached by the service worker.
 - Free Render/Netlify configuration, production health checks and an opt-in encrypted PostgreSQL backup workflow with a restore rehearsal in CI. Live backups remain inactive until operator configuration.
 
+- Email verification, one-use password reset, session revocation and password-confirmed account closure with durable content cleanup.
+- Production host invitations and staff-reviewed publication, private listing reports, paginated staff review/jobs/audit screens, and an offline staff bootstrap command.
+- TLS SMTP and HTTPS email adapters, with no live credentials configured. Responsive web account screens and native account controls use the shared client.
+- Versioned transactional schema migration, recovery token/staff revocation and disabled-account preservation during import. See [accounts and moderation](ACCOUNTS_AND_MODERATION.md).
+
 ## Executed validation
 
 Remote CI passed **54 tests, zero failures and zero skips**, with live Redis and PostgreSQL 17 services. Lint, formatting, dependency audit, Next production build and Expo iOS/Android/web exports passed. The audit reported **zero known vulnerabilities at validation time** after the mobile dependency change.
@@ -38,10 +43,11 @@ A local six-listing SQLite API probe sent 100 requests at concurrency 10 with ze
 - Create the Free hosting accounts, set secrets privately and test the actual HTTPS subdomains. No paid resources or public deployment were created.
 - Validate provider-specific Redis/PostgreSQL connectivity, usage quotas, cold-start behaviour and optional tracing/metrics collection. CI services do not prove the live provider configuration.
 - Measure representative hosted traffic before capacity claims. PostgreSQL supports a shared data layer, but the Free Render instance does not provide horizontal scaling or an uptime SLA. The SQLite stack remains limited to one API writer.
-- Add a distributed queue for heavy product workloads as those workflows are implemented. The backup process is independent of HTTP requests, but is not a distributed job queue.
+- Exercise the new database-backed account job queue on the live Free host. Heavy future workloads may need a separate always-on worker; Free hosting can delay jobs while sleeping.
 - Integrate a payment provider, durable webhook reconciliation and payment-specific idempotency before charging users.
 - Enable and monitor encrypted off-host backups using an operator-held private identity, and rehearse restoration of actual pilot data. CI gates and readiness checks are configured; live alerts and P95-triggered automatic rollback are not active.
-- Finish email verification/recovery, deletion requests, moderation/report handling, trusted owner onboarding and real inventory operations.
+- Connect the Free email provider, verify the sender and inbox flows, bootstrap staff, and establish real host checks, report handling, deletion reconciliation and inventory operations. Code for these account/moderation flows is implemented; the live operating process is not.
+- Add validated photo upload/storage and complete the business’s legal/privacy/support process before public launch.
 - Physical-device, Android and signed app release acceptance testing.
 
 The dependency audit is a point-in-time check. Keep reviewing new advisories and runtime patches. Only example environment files are tracked; database, Redis and telemetry credentials belong on the server. No secret keys are embedded in frontend source.
