@@ -102,7 +102,7 @@ jobs:
           docker compose -p freecheck -f deploy/compose.free-test.yml exec -T postgres createdb -U stayyaar restore_test
           age -d -i "$RUNNER_TEMP/restore-key.txt" "$RUNNER_TEMP/stayyaar.dump.age" |
             docker compose -p freecheck -f deploy/compose.free-test.yml exec -T postgres pg_restore -U stayyaar --no-owner --no-acl --exit-on-error -d restore_test
-          docker compose -p freecheck -f deploy/compose.free-test.yml exec -T postgres psql -U stayyaar -d restore_test -v ON_ERROR_STOP=1 -c 'DELETE FROM sessions; DELETE FROM idempotency_records;'
+          docker compose -p freecheck -f deploy/compose.free-test.yml exec -T postgres psql -U stayyaar -d restore_test -v ON_ERROR_STOP=1 -c 'DELETE FROM sessions; DELETE FROM idempotency_records; DELETE FROM auth_actions; DELETE FROM owner_invitations; DELETE FROM staff_members; DELETE FROM background_jobs WHERE kind=$$email$$; UPDATE background_jobs SET state=$$pending$$,lease_token=NULL,lease_until=NULL,run_at=0 WHERE kind=$$account-erasure$$ AND state=$$processing$$;'
           test "$(docker compose -p freecheck -f deploy/compose.free-test.yml exec -T postgres psql -U stayyaar -d restore_test -Atc 'SELECT count(*) FROM users')" = '1'
       - name: Container logs on failure
         if: failure()

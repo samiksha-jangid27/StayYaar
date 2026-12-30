@@ -1,6 +1,7 @@
 import { DatabaseSync, backup } from 'node:sqlite';
 import { mkdirSync, mkdtempSync, chmodSync, linkSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { CURRENT_SCHEMA_VERSION } from './migrations.js';
 
 const columns = {
   users: ['id', 'name', 'email', 'password_hash', 'role', 'created_at'],
@@ -23,6 +24,16 @@ const columns = {
 function validate(db) {
   const version = db.prepare('PRAGMA user_version').get().user_version;
   if (version !== 1) throw new Error(`Unsupported database schema version: ${version}`);
+  if (
+    db
+      .prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='schema_migrations'")
+      .get()
+  ) {
+    const latest = db
+      .prepare('SELECT max(version) AS version FROM schema_migrations')
+      .get().version;
+    if (latest > CURRENT_SCHEMA_VERSION) throw new Error('Unsupported application schema version');
+  }
   const check = db.prepare('PRAGMA integrity_check').all();
   if (check.length !== 1 || check[0].integrity_check !== 'ok')
     throw new Error('Database integrity check failed');
@@ -75,6 +86,23 @@ async function copyDatabase(source, destination, restore) {
             .get()
         )
           copy.exec('DELETE FROM idempotency_records');
+        for (const table of ['auth_actions', 'owner_invitations', 'staff_members'])
+          if (
+            copy.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name=?").get(table)
+          )
+            copy.exec(`DELETE FROM ${table}`);
+        if (
+          copy
+            .prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='background_jobs'")
+            .get()
+        ) {
+          copy.exec("DELETE FROM background_jobs WHERE kind='email'");
+          copy
+            .prepare(
+              "UPDATE background_jobs SET state='pending',lease_token=NULL,lease_until=NULL,run_at=? WHERE kind='account-erasure' AND state='processing'",
+            )
+            .run(Date.now());
+        }
       }
       report = validate(copy);
     } finally {

@@ -119,3 +119,53 @@ test('unexpected triggers are rejected without executing them', () =>
     );
     assert.equal(db.prepare('SELECT count(*) AS count FROM users').get().count, 2);
   }));
+
+test('restore clears action links and staff grants while resuming account erasure', () =>
+  fixture(async ({ directory, source, db }) => {
+    const now = Date.now();
+    db.prepare('INSERT INTO staff_members VALUES (?,?)').run('demo-owner', now);
+    db.prepare('INSERT INTO auth_actions VALUES (?,?,?,?,?,?)').run(
+      'fixture-hash',
+      'demo-owner',
+      'verify',
+      now + 10000,
+      null,
+      now,
+    );
+    db.prepare('INSERT INTO owner_invitations VALUES (?,?,?,?,?,?)').run(
+      'invitation',
+      'fixture@example.test',
+      'demo-owner',
+      now + 10000,
+      null,
+      now,
+    );
+    for (const [id, kind] of [
+      ['mail', 'email'],
+      ['erase', 'account-erasure'],
+    ])
+      db.prepare(
+        "INSERT INTO background_jobs (id,user_id,kind,payload,state,lease_token,lease_until,run_at,created_at,updated_at) VALUES (?,?,?,'{}','processing','lease',?,?,?,?)",
+      ).run(id, 'demo-owner', kind, now + 10000, now, now, now);
+    const destination = join(directory, 'restored.sqlite');
+    await restoreDatabase(source, destination);
+    const restored = openDatabase(destination);
+    try {
+      for (const table of ['auth_actions', 'owner_invitations', 'staff_members'])
+        assert.equal(restored.prepare(`SELECT count(*) AS n FROM ${table}`).get().n, 0);
+      assert.equal(
+        restored.prepare("SELECT count(*) AS n FROM background_jobs WHERE kind='email'").get().n,
+        0,
+      );
+      const job = restored.prepare("SELECT * FROM background_jobs WHERE id='erase'").get();
+      assert.equal(job.state, 'pending');
+      assert.equal(job.lease_token, null);
+    } finally {
+      restored.close();
+    }
+    db.prepare('INSERT INTO schema_migrations VALUES (99,?)').run(now);
+    await assert.rejects(
+      backupDatabase(source, join(directory, 'future.sqlite')),
+      /Unsupported application/,
+    );
+  }));

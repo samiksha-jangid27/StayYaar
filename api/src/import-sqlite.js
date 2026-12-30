@@ -1,3 +1,4 @@
+import { enqueue } from './queue.js';
 const columns = {
   users: ['id', 'name', 'email', 'password_hash', 'role', 'created_at'],
   listings: [
@@ -24,7 +25,19 @@ export async function importSqlite(source, target, { allowDemo = false } = {}) {
   try {
     return await target.transaction(async () => {
       await target.exec('SELECT pg_advisory_xact_lock(72641902)');
-      for (const table of [...Object.keys(columns), 'sessions', 'idempotency_records']) {
+      for (const table of [
+        ...Object.keys(columns),
+        'sessions',
+        'idempotency_records',
+        'account_security',
+        'staff_members',
+        'auth_actions',
+        'owner_invitations',
+        'background_jobs',
+        'listing_moderation',
+        'listing_reports',
+        'staff_audit',
+      ]) {
         if (Number((await target.prepare(`SELECT count(*) AS count FROM ${table}`).get()).count))
           throw new Error('Import requires an empty destination; existing data was not changed');
       }
@@ -43,6 +56,33 @@ export async function importSqlite(source, target, { allowDemo = false } = {}) {
           rows.length
         )
           throw new Error('Imported row count does not match source');
+      }
+      if (
+        source
+          .prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name='account_security'")
+          .get()
+      ) {
+        for (const row of source.prepare('SELECT * FROM account_security').all()) {
+          await target
+            .prepare(
+              'INSERT INTO account_security (user_id,verified_at,disabled,erasure_state) VALUES (?,?,?,?)',
+            )
+            .run(row.user_id, row.verified_at, row.disabled, row.erasure_state);
+          if (row.disabled && row.erasure_state === 'pending')
+            await enqueue(target, {
+              userId: row.user_id,
+              kind: 'account-erasure',
+              payload: { cursor: '' },
+            });
+        }
+      }
+      if (!allowDemo) {
+        await target
+          .prepare(
+            "INSERT INTO listing_moderation (listing_id,state,requested_at) SELECT id,'pending',? FROM listings WHERE status='published'",
+          )
+          .run(Date.now());
+        await target.prepare("UPDATE listings SET status='draft' WHERE status='published'").run();
       }
       await target
         .prepare('UPDATE cache_state SET revision=? WHERE id=1')
