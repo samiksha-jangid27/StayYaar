@@ -52,7 +52,7 @@ Bedroom occupancy includes the incoming resident; household size includes everyo
 
 ## Authentication and authorization
 
-- Passwords use Node’s asynchronous `scrypt`, random salts and constant-time hash comparison.
+- New passwords use Argon2id (64 MiB, three iterations, one lane). Legacy scrypt hashes remain verifiable and are upgraded on successful login.
 - Session tokens use 32 random bytes; only SHA-256 token hashes are stored. Sessions expire after seven days and logout revokes the current token.
 - Browser sessions are HttpOnly, SameSite=Lax cookies scoped to `/api`, Secure in production. The Next rewrite keeps browser API traffic on the web origin.
 - Native sessions use bearer headers; the token persists in Expo SecureStore. The Expo web preview uses browser cookies instead of storing a bearer token in local storage.
@@ -83,7 +83,7 @@ Resolved enquiries cannot be changed. A sender can start another enquiry after r
 
 ## Query and deployment limits
 
-SQL prefilters published status, city, room type and known price. Text, amenities, availability and stay length are filtered in memory before sorting and pagination. This is explicit and suitable for the demo inventory; it is **not a claim of search scalability**. Before growing inventory, move these predicates into indexed SQL, add query-plan checks and benchmark representative data. Consider PostgreSQL/PostGIS when measured needs justify them.
+SQL applies published status, city, room type, known price, text, amenities, availability and stay length before counting and paginating. This is explicit and suitable for the demo inventory; it is **not a claim of search scalability**. Before growing inventory, add query-plan checks and benchmark representative data; substring search is not a scalable full-text index. Consider PostgreSQL/PostGIS when measured needs justify them.
 
 Deploy the API as one long-running Node process with a persistent disk and backups. Deploy Next as a Node service or compatible host with a reachable API origin. Multiple Next instances can share the API; multiple writable SQLite replicas cannot simply be added. Use HTTPS, an explicit origin allowlist, external monitoring, tested backups and a restore drill before a public launch.
 

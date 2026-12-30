@@ -8,6 +8,8 @@ StayYaar puts the practical details next to the photos: known monthly costs, dep
 
 ![StayYaar website](docs/images/website-desktop.jpg)
 
+For the latest performance/security changes and unresolved launch requirements, read the [production status](docs/PRODUCTION_STATUS.md) and [deployment configuration](deploy/README.md).
+
 ## What you can use today
 
 - Search published stays by city, locality, type, known monthly budget, availability, minimum stay, and amenities. Sort and paginate results; share the web search URL.
