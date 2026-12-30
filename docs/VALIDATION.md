@@ -2,6 +2,14 @@
 
 Recorded on **30 November 2026** for the initial web, native-client and API release.
 
+## Subsequent hardening validation
+
+The hardening pipeline passed **54 tests with zero failures/skips**, a clean dependency audit, lint/format checks, the Next production build and all three Expo exports. Live Redis and PostgreSQL services exercised shared caching, migration, cross-instance sessions, concurrent retries and status transitions. Both API container configurations passed the website/proxy/cookie/RBAC smoke test. The encrypted PostgreSQL backup was decrypted and restored into a disposable database, with restored sessions revoked and the account count checked. [Executed remote run](https://github.com/samiksha-jangid27/StayYaar/actions/runs/52696548629).
+
+The latest browser walkthrough also verified retained focus during debounced search, back/forward filter restoration, cookie sign-in through the website proxy and saving/reopening a stay. Phone widths of 320px and 390px had no horizontal overflow. Manifest/icons/offline resources were reachable in the production preview. The mobile icon change passed iOS/Android/web exports; a React Native web preview had no console errors. These are separate from physical-device installation and a public provider deployment, which remain unperformed.
+
+The sections below preserve the earlier validation record. See [production status](PRODUCTION_STATUS.md) for current release boundaries and the [₹0 deployment guide](../deploy/FREE_HOSTING.md) for unconfigured provider steps.
+
 ## Automated checks executed locally
 
 | Check                                    | Observed result                                              |

@@ -20,7 +20,7 @@ Native sign-in, saved stays, SecureStore restoration after restart, expiry recov
 ## Build after observing usage
 
 - Geocoding and distance-based search with an accessible map/list alternative.
-- Database-side filtering, indexes and query-plan tests using a representative inventory. Measure before choosing a migration to PostgreSQL/PostGIS.
+- Query-plan and capacity tests using a representative inventory. Database-side filtering and hosted PostgreSQL are implemented; PostGIS remains a possible later choice for geographic search.
 - Consent-based household preferences and matching. Display only information residents have explicitly chosen to share.
 - A verified tenancy/review model with abuse handling; do not seed fake ratings.
 - Saved searches and opt-in notifications through a configured provider.

@@ -1,5 +1,7 @@
 # Production hardening: verified work and remaining gates
 
+The current budget is **₹0**. The repository is prepared for a Free-tier pilot using provider subdomains. Accounts, credentials and public deployment have not been set up. It is not yet ready for a public housing-business launch. Follow the [free hosting guide](../deploy/FREE_HOSTING.md).
+
 ## Implemented in this pass
 
 - Fixed duplicate React keys that caused search filters to appear twice.
@@ -13,24 +15,35 @@
 - Brotli negotiation for public search JSON, protected metrics, generated request IDs, structured request logs and optional OpenTelemetry HTTP/Express tracing.
 - Idempotency keys for enquiry creation: replay returns the original result; reuse with a changed payload returns 409. Payment processing remains absent.
 - Container and HTTPS gateway configuration, private Redis, persistent storage and a separate scheduled backup process.
+- PostgreSQL for durable hosted storage, pooled asynchronous queries and shared database-backed sessions. SQLite remains available locally through a transaction-isolating adapter.
+- Concurrent enquiry retry protection across independent PostgreSQL API instances; conditional enquiry transitions permit only one resolution.
+- Transactional SQLite-to-PostgreSQL import into an empty destination, preserving inventory and revoking sessions. Demo inventory is rejected by the operator command.
+- Optimised photos across discovery, detail, comparison and owner views. Unavailable photos have a neutral placeholder instead of a substituted property image.
+- Bundled mobile icons replace the affected runtime SVG parsing dependencies, preserving their licence.
+- Browser-install manifest/icons and a public offline reconnect notice. Private data and API responses are never cached by the service worker.
+- Free Render/Netlify configuration, production health checks and an opt-in encrypted PostgreSQL backup workflow with a restore rehearsal in CI. Live backups remain inactive until operator configuration.
 
 ## Executed validation
 
-44 tests pass in the clean runtime copy, including the existing recovery and access-control suite plus password migration, SQL filters, cache failures, invalidation, Brotli, metrics and idempotent enquiry tests. Lint, Next production build and Expo iOS/Android/web exports passed. Browser search returned expected filtered results with a single form and no console errors after the key fix.
+Remote CI passed **54 tests, zero failures and zero skips**, with live Redis and PostgreSQL 17 services. Lint, formatting, dependency audit, Next production build and Expo iOS/Android/web exports passed. The audit reported **zero known vulnerabilities at validation time** after the mobile dependency change.
 
-A local six-listing API probe sent 100 requests at concurrency 10 with zero errors and observed P95 about 25ms. This is a small development smoke measurement, **not a capacity benchmark**, and excludes a real Redis deployment, external-network latency and a production inventory.
+CI built and started both container configurations: the persistent SQLite stack and the free-host PostgreSQL API image. It exercised website/API proxying, Redis cache hits, production cookie attributes, role checks, gateway validation and scheduled SQLite backup completion. An age-encrypted PostgreSQL dump was decrypted and restored into a separate database, with session revocation and a row-count check.
+
+Browser checks confirmed cookie sign-in through the website, saving and reopening a stay, debounced search with retained typing focus, correct back/forward filter restoration and no horizontal overflow at 320px or 390px. The production preview had no browser errors or warnings during the walkthrough. Manifest, install icons, offline notice and service-worker response headers were checked over HTTP. Actual phone installation remains separate acceptance work.
+
+A local six-listing SQLite API probe sent 100 requests at concurrency 10 with zero errors and observed P95 about 25ms. This is a small development smoke measurement, **not a capacity benchmark**, and excludes hosted PostgreSQL/Redis, external-network latency, cold starts and a production inventory.
 
 ## Still required before operating as a business
 
-- Deploy and test on the actual host/domain with secret storage and HTTPS. The container stack has not been run because Docker's daemon was unavailable.
-- Validate Redis and collector connectivity on that host; instrumented tests use a simulated Redis transport, not evidence of a live Redis cluster.
-- Migrate SQLite to a shared production database before horizontal write scaling. Current deployment intentionally runs one API writer; it does not claim lakh-user capacity.
+- Create the Free hosting accounts, set secrets privately and test the actual HTTPS subdomains. No paid resources or public deployment were created.
+- Validate provider-specific Redis/PostgreSQL connectivity, usage quotas, cold-start behaviour and optional tracing/metrics collection. CI services do not prove the live provider configuration.
+- Measure representative hosted traffic before capacity claims. PostgreSQL supports a shared data layer, but the Free Render instance does not provide horizontal scaling or an uptime SLA. The SQLite stack remains limited to one API writer.
 - Add a distributed queue for heavy product workloads as those workflows are implemented. The backup process is independent of HTTP requests, but is not a distributed job queue.
 - Integrate a payment provider, durable webhook reconciliation and payment-specific idempotency before charging users.
-- Configure actual host-specific rollout/automatic rollback, alerts and off-host encrypted backup replication. The repository describes a controlled rollback procedure; it does not claim automatic rollback is active.
+- Enable and monitor encrypted off-host backups using an operator-held private identity, and rehearse restoration of actual pilot data. CI gates and readiness checks are configured; live alerts and P95-triggered automatic rollback are not active.
 - Finish email verification/recovery, deletion requests, moderation/report handling, trusted owner onboarding and real inventory operations.
 - Physical-device, Android and signed app release acceptance testing.
 
-The dependency audit currently reports advisories in native SVG parsing dependencies. Current icons are static application-owned data, but this does not justify claiming a clean audit. Do not introduce untrusted SVG/XML rendering; review upstream fixes before release. No secret keys are embedded in frontend source.
+The dependency audit is a point-in-time check. Keep reviewing new advisories and runtime patches. Only example environment files are tracked; database, Redis and telemetry credentials belong on the server. No secret keys are embedded in frontend source.
 
-See [deployment instructions](../deploy/README.md), [architecture](ARCHITECTURE.md), and [recovery](DATABASE_RECOVERY.md). This pass is production hardening, not a completed business launch.
+See [free pilot deployment](../deploy/FREE_HOSTING.md), [optional local/self-hosted stack](../deploy/README.md), [architecture](ARCHITECTURE.md) and [recovery](DATABASE_RECOVERY.md). The unresolved product and operational gates are deliberate release boundaries, not completed capabilities.

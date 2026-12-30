@@ -35,6 +35,10 @@ Optional filters: `q`, `city`, `type`, `maxRent` (known recurring cost), `moveIn
 
 Response: `{listings, total, page, pages}`. `pages` is zero for no results. Date and stay-length filters compare against availability and minimum stay, not a booking calendar. Location search is textual; there is no geocoding or distance calculation yet.
 
+## Enquiry idempotency
+
+`POST /listings/:id/inquiries` accepts an optional `Idempotency-Key` header containing 16–128 letters, digits, underscores or hyphens. Reusing a key with the same validated payload returns the original 201 result for up to 24 hours. Reusing it with different content returns 409. Keys are scoped to the authenticated account, and the enquiry/result record commit together. PostgreSQL serialises concurrent retries across API instances. A unique pending-enquiry constraint also applies when no key is supplied. This endpoint does not process payments.
+
 ## Listing fields
 
 The authoritative schema lives in `packages/domain/src/index.js`. Both clients send only these fields:

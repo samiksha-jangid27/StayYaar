@@ -6,7 +6,8 @@
 flowchart LR
     W[Next.js website] -->|Same-origin /api proxy; HttpOnly cookie| A[Express REST API]
     M[Expo native app] -->|HTTPS; bearer session| A
-    A --> DB[(SQLite with WAL)]
+    A --> DB[(PostgreSQL hosted / SQLite local)]
+    A --> R[Redis cache and shared rate limits]
     D[Shared domain validation and pricing] -.-> W
     D -.-> M
     D -.-> A
@@ -18,15 +19,16 @@ The backend owns authentication, authorization, validation, query results, and p
 
 ### Why these choices?
 
-| Decision                  | Reason                                                                                        | Tradeoff / revisit trigger                                                                      |
-| ------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| JavaScript npm workspaces | Matches the learning preference, one install, shared contracts without publishing packages    | Runtime validation and integration tests are particularly important without static types        |
-| Next.js App Router        | Reuses the existing repository, server-rendered shell and metadata, clear URL-based discovery | Interactive inventory loads client-side; listing metadata and SEO can improve later             |
-| Expo / React Native       | Native views and platform storage with shared business rules                                  | Native SDK compatibility, signing and device QA remain separate responsibilities                |
-| Express REST service      | Both clients have the same independently testable backend                                     | More deployment setup than embedding everything in Next routes                                  |
-| SQLite with WAL           | Real durable relational storage, constraints and transactions without local service setup     | One writable persistent host; not an ephemeral serverless filesystem or a multi-region database |
-| Opaque sessions           | Explicit revocation and no long-lived stateless token claim                                   | One indexed database read per authenticated request                                             |
-| HTTPS photo URLs          | A working owner workflow without object-storage credentials                                   | No upload, transformation, image moderation, or guarantees about external availability          |
+| Decision                  | Reason                                                                                                                     | Tradeoff / revisit trigger                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| JavaScript npm workspaces | Matches the learning preference, one install, shared contracts without publishing packages                                 | Runtime validation and integration tests are particularly important without static types        |
+| Next.js App Router        | Reuses the existing repository, server-rendered shell and metadata, clear URL-based discovery                              | Interactive inventory loads client-side; listing metadata and SEO can improve later             |
+| Expo / React Native       | Native views and platform storage with shared business rules                                                               | Native SDK compatibility, signing and device QA remain separate responsibilities                |
+| Express REST service      | Both clients have the same independently testable backend                                                                  | More deployment setup than embedding everything in Next routes                                  |
+| SQLite with WAL           | Real durable relational storage, constraints and transactions without local service setup                                  | One writable persistent host; not an ephemeral serverless filesystem or a multi-region database |
+| Hosted PostgreSQL         | Durable storage on Free providers whose API filesystems are ephemeral; sessions and transactions work across API instances | Pool limits, network deadlines, provider quotas and schema migrations must be managed           |
+| Opaque sessions           | Explicit revocation and no long-lived stateless token claim                                                                | One indexed database read per authenticated request                                             |
+| HTTPS photo URLs          | A working owner workflow without object-storage credentials                                                                | No upload, transformation, image moderation, or guarantees about external availability          |
 
 ## Data model
 
@@ -44,6 +46,10 @@ erDiagram
 
 `PRAGMA user_version=1` identifies the initial schema. A versioned migration runner must be introduced before changing a deployed schema; the current bootstrap is not a general migration framework.
 
+`api/src/postgres.sql` supplies the hosted schema, with JSONB details and the same relational constraints. Startup schema creation is protected by a transaction-level advisory lock. Queries bind user values; read-only search transactions use repeatable-read snapshots. Enquiry creation serialises retries per user inside PostgreSQL, and resolution updates require the current status to remain pending. Independent API instances share persisted sessions without sticky routing.
+
+The HTTP layer awaits storage. The local SQLite adapter serialises operations around awaited transactions so unrelated requests cannot observe uncommitted changes. The import command copies a validated snapshot into an empty PostgreSQL destination in one transaction and omits sessions/idempotency records. Keep the source snapshot until verification is complete.
+
 ## Costs
 
 All figures are integer INR amounts per month. `known monthly total = rent + maintenance`. `known move-in amount = first known month + deposit + one-time fees`. Unknown or metered utilities are never represented as a zero charge. The UI labels the sum as **known**, rather than promising a final all-inclusive bill. Blank or null monetary fields are rejected; zero must be supplied explicitly.
@@ -57,7 +63,7 @@ Bedroom occupancy includes the incoming resident; household size includes everyo
 - Browser sessions are HttpOnly, SameSite=Lax cookies scoped to `/api`, Secure in production. The Next rewrite keeps browser API traffic on the web origin.
 - Native sessions use bearer headers; the token persists in Expo SecureStore. The Expo web preview uses browser cookies instead of storing a bearer token in local storage.
 - Mutation requests reject foreign `Origin` headers. CORS permits only configured web origins. Native requests can omit Origin; authorization is still mandatory.
-- Rate limits cover all API traffic and separately bound authentication attempts. Production uses a shared Redis store; local development can use the in-memory store. SQLite still limits deployment to one API writer until the database is migrated.
+- Rate limits cover all API traffic and separately bound authentication attempts. Production uses a shared Redis store; local development can use the in-memory store. A SQLite deployment remains limited to one API writer. Limiter-store failures reject requests; only the public-search cache has a SQL fallback circuit breaker.
 - Every owner write includes ownership checks. Unrelated users cannot inspect another person’s enquiries or favourites. The owner receives the sender’s name/email only after an explicit enquiry.
 - Owner is a self-selected account role, **not an identity-verification result**. No endpoint grants verified status.
 

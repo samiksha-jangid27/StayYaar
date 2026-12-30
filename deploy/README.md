@@ -1,5 +1,7 @@
 # Deployment configuration and release boundaries
 
+The current budget is **₹0**: use [the Free-tier pilot guide](FREE_HOSTING.md) for public hosting. The Compose stack below is for local infrastructure testing or a host that already exists; it does not provision a server, buy a domain or enable paid services.
+
 The Compose stack provides HTTPS termination with Caddy, a Next server, one API writer with persistent SQLite, private Redis and an independent scheduled backup process. Do not scale the SQLite API service to multiple writable replicas. Web replicas can scale behind the gateway; a PostgreSQL migration remains necessary before horizontal backend scaling.
 
 ```bash
@@ -41,4 +43,4 @@ Before rollout, build and validate in CI and preserve the previous image digest.
 - PostgreSQL and a measured migration before horizontally scaling writes; distributed job infrastructure for new heavy asynchronous product features. The independent backup process does not claim to be a distributed queue.
 - Android/physical-device and signed-binary acceptance tests.
 
-Containers and public TLS must be validated on the target host. The development machine's Docker daemon was unavailable during this pass. None of the above infrastructure alone establishes support for hundreds of thousands of users.
+CI built and ran this container stack and the separate PostgreSQL/free-host image, including an encrypted PostgreSQL restore rehearsal. Public TLS, provider credentials, deployment behaviour and operational monitoring still need validation on the actual host. This does not establish support for hundreds of thousands of users.

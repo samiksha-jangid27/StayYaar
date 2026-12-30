@@ -4,11 +4,13 @@
 
 **Find your stay, yaar!** A JavaScript accommodation discovery product for students, professionals, people relocating, and anyone looking for a temporary home.
 
-StayYaar puts the practical details next to the photos: known monthly costs, deposits, extra utilities, bedroom occupancy, household size, and owner-provided house rules. A Next.js website and a native Expo application use the same Express API and SQLite database.
+StayYaar puts the practical details next to the photos: known monthly costs, deposits, extra utilities, bedroom occupancy, household size, and owner-provided house rules. A Next.js website and a native Expo application use the same Express API. Development uses SQLite; the hosted API supports persistent PostgreSQL.
 
 ![StayYaar website](docs/images/website-desktop.jpg)
 
 For the latest performance/security changes and unresolved launch requirements, read the [production status](docs/PRODUCTION_STATUS.md) and [deployment configuration](deploy/README.md).
+
+The launch budget is **₹0**. [Free pilot setup](deploy/FREE_HOSTING.md) uses provider subdomains, Netlify Free, Render Free, Neon Free PostgreSQL and Upstash Redis Free. It includes browser home-screen installation. Accounts, live secrets, provider quotas and actual deployment remain operator steps; a Free plan does not imply always-on or unlimited capacity.
 
 ## What you can use today
 
@@ -23,7 +25,7 @@ For the latest performance/security changes and unresolved launch requirements, 
 
 ## Run locally
 
-Use Node **22.18+** (Node 22 LTS is the CI baseline) and npm 10+. No database service, cloud account, or secret key is required locally.
+Use Node **22.24.0** (pinned in `.nvmrc`, CI and deployment) and npm 10+. Node 22.18+ meets the feature minimum and passed the earlier baseline checks. No database service, cloud account, or secret key is required locally.
 
 ```bash
 git clone https://github.com/samiksha-jangid27/StayYaar.git
