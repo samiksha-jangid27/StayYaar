@@ -1,0 +1,11 @@
+# Select web as the Package directory in Netlify; leave Base directory unset.
+[build]
+  command = "npm run build -w @stayyaar/web"
+  publish = "web/.next"
+
+[build.environment]
+  NODE_VERSION = "22.18.0"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

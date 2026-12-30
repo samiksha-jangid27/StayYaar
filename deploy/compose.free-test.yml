@@ -1,0 +1,56 @@
+# Disposable CI integration environment, not a billable hosting blueprint.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: stayyaar
+      POSTGRES_PASSWORD: disposable-ci-password
+      POSTGRES_DB: stayyaar_test
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U stayyaar -d stayyaar_test]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile.api }
+    environment:
+      DATABASE_URL: postgres://stayyaar:disposable-ci-password@postgres:5432/stayyaar_test
+      REDIS_URL: redis://redis:6379
+      WEB_ORIGINS: https://stayyaar.test
+      METRICS_TOKEN: disposable-ci-metrics-token
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  web:
+    build: { context: .., target: web }
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10

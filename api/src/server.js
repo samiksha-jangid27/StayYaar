@@ -1,6 +1,7 @@
 import { createClient } from 'redis';
 import { openDatabase } from './database.js';
 import { createApp } from './app.js';
+import { openPostgresDatabase } from './postgres.js';
 
 const production = process.env.NODE_ENV === 'production';
 if (
@@ -42,10 +43,15 @@ if (process.env.REDIS_URL) {
     clearTimeout(deadline);
   }
 }
-const db = openDatabase();
+if (production && process.env.DEPLOYMENT_TARGET === 'free' && !process.env.DATABASE_URL)
+  throw new Error('Free hosting requires durable PostgreSQL; local files are ephemeral');
+const db = process.env.DATABASE_URL
+  ? await openPostgresDatabase(process.env.DATABASE_URL)
+  : openDatabase();
 const app = createApp(db, { origins, redis });
 // Configure only an explicitly supplied proxy chain; do not blindly trust forwarded IPs.
-if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY.split(','));
+if (process.env.TRUST_PROXY)
+  app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : process.env.TRUST_PROXY.split(','));
 const server = app.listen(Number(process.env.PORT || 4000), process.env.HOST || '0.0.0.0', () =>
   console.log(JSON.stringify({ event: 'server_started', port: Number(process.env.PORT || 4000) })),
 );
@@ -56,7 +62,7 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     const deadline = setTimeout(() => process.exit(1), 25000);
     deadline.unref();
     server.close(async () => {
-      db.close();
+      await db.close();
       await redis?.quit();
       process.exit(0);
     });

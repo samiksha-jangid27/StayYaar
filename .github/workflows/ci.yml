@@ -13,6 +13,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: stayyaar
+          POSTGRES_PASSWORD: disposable-ci-password
+          POSTGRES_DB: stayyaar_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U stayyaar -d stayyaar_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
       redis:
         image: redis:7.4-alpine
         ports: ['6379:6379']
@@ -23,6 +35,7 @@ jobs:
           --health-retries 10
     env:
       REDIS_TEST_URL: redis://127.0.0.1:6379
+      POSTGRES_TEST_URL: postgres://stayyaar:disposable-ci-password@127.0.0.1:5432/stayyaar_test
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v4
@@ -71,9 +84,17 @@ jobs:
         run: |
           docker compose -f deploy/compose.yml logs --no-color backups | tee "$RUNNER_TEMP/stayyaar-backup.log"
           grep -q 'backup_completed' "$RUNNER_TEMP/stayyaar-backup.log"
+      - name: Validate free-host API image with PostgreSQL
+        run: |
+          docker compose -p freecheck -f deploy/compose.free-test.yml up -d --build --wait
+          docker compose -p freecheck -f deploy/compose.free-test.yml exec -T api node ../scripts/container-smoke.mjs
       - name: Container logs on failure
         if: failure()
-        run: docker compose -f deploy/compose.yml logs --no-color
+        run: |
+          docker compose -f deploy/compose.yml logs --no-color
+          docker compose -p freecheck -f deploy/compose.free-test.yml logs --no-color
       - name: Remove disposable services
         if: always()
-        run: docker compose -f deploy/compose.yml down -v
+        run: |
+          docker compose -f deploy/compose.yml down -v
+          docker compose -p freecheck -f deploy/compose.free-test.yml down -v

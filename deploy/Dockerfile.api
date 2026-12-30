@@ -1,0 +1,16 @@
+FROM node:22.18-bookworm-slim
+WORKDIR /app
+COPY package*.json ./
+COPY api/package.json api/package.json
+COPY web/package.json web/package.json
+COPY mobile/package.json mobile/package.json
+COPY packages/domain/package.json packages/domain/package.json
+COPY packages/client/package.json packages/client/package.json
+RUN npm ci --omit=dev --workspace @stayyaar/api --include-workspace-root=false
+COPY --chown=node:node api/src api/src
+COPY --chown=node:node packages/domain/src packages/domain/src
+COPY --chown=node:node scripts/container-smoke.mjs scripts/container-smoke.mjs
+ENV NODE_ENV=production DEPLOYMENT_TARGET=free
+USER node
+WORKDIR /app/api
+CMD ["node","--import","./src/telemetry.js","src/server.js"]
