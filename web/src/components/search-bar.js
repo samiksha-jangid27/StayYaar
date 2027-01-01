@@ -23,14 +23,14 @@ export default function SearchBar() {
       <label className="budget-field">
         <span>YOUR MONTHLY BUDGET</span>
         <select name="maxRent" defaultValue="">
-          <option value="">A little room to explore</option>
+          <option value="">Any budget</option>
           <option value="10000">Up to ₹10,000</option>
           <option value="15000">Up to ₹15,000</option>
           <option value="25000">Up to ₹25,000</option>
         </select>
       </label>
       <button className="button" type="submit">
-        <Search size={19} /> Find my stay
+        <Search size={19} /> Find my place
       </button>
     </form>
   );

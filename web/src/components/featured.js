@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import ListingCard from './listing-card';
+import ListingSkeleton from './listing-skeleton';
 export default function Featured() {
   const [data, setData] = useState(null),
     [error, setError] = useState('');
@@ -26,7 +27,7 @@ export default function Featured() {
     return (
       <div className="listing-grid" aria-label="Loading stays">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="skeleton" />
+          <ListingSkeleton key={i} />
         ))}
       </div>
     );

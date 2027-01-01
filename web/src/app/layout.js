@@ -5,6 +5,7 @@ import Header from '@/components/header';
 import SkipLink from '@/components/skip-link';
 import InstallableApp from '@/components/installable-app';
 import './globals.css';
+import './discovery.css';
 const heading = Bricolage_Grotesque({
   subsets: ['latin'],
   variable: '--font-heading',
