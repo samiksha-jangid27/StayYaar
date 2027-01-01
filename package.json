@@ -16,7 +16,7 @@
     "dev:api": "npm run dev -w @stayyaar/api",
     "dev:mobile": "npm run start -w @stayyaar/mobile",
     "db:seed": "npm run seed -w @stayyaar/api",
-    "test": "node --test api/test/*.test.js packages/*/test/*.test.js",
+    "test": "node --test api/test/*.test.js packages/*/test/*.test.js web/test/*.test.mjs",
     "lint": "eslint api packages mobile scripts && npm run lint -w @stayyaar/web",
     "build": "npm run build -w @stayyaar/web",
     "build:mobile": "npm run export -w @stayyaar/mobile",
