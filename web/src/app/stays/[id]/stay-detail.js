@@ -1,12 +1,102 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MapPin, Heart, Users, Check } from 'lucide-react';
+import {
+  MapPin,
+  Heart,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Users,
+  BedDouble,
+  Bath,
+  Check,
+  CalendarDays,
+  Clock3,
+  Info,
+  Plus,
+  CheckCheck,
+  LogOut,
+} from 'lucide-react';
 import { money, monthlyTotal, moveInTotal } from '@stayyaar/domain';
 import { api } from '@/lib/api';
 import { useStay } from '@/components/providers';
 import PropertyImage from '@/components/property-image';
 import ReportStay from '@/components/report-stay';
+import RoomViewer from '@/components/room/room-viewer';
+import Reveal from '@/components/reveal';
+const formatDate = (value) =>
+  new Date(`${value}T00:00:00Z`).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+function Costs({ listing, children }) {
+  const [period, setPeriod] = useState('monthly');
+  const formattedTotal = money(period === 'monthly' ? monthlyTotal(listing) : moveInTotal(listing));
+  const rows =
+    period === 'monthly'
+      ? [
+          ['Base rent', listing.rent],
+          ['Maintenance', listing.maintenance],
+        ]
+      : [
+          ['First month + maintenance', monthlyTotal(listing)],
+          ['Refundable deposit*', listing.deposit],
+          ['One-time fees', listing.oneTimeFee],
+        ];
+  return (
+    <aside className="cost-panel" id="costs">
+      <div className="cost-panel-top">
+        <span className="eyebrow">THE NUMBERS, IN THE OPEN.</span>
+        <span aria-hidden="true">↗</span>
+      </div>
+      <div className="cost-tabs" aria-label="Cost breakdown">
+        <button
+          type="button"
+          aria-pressed={period === 'monthly'}
+          onClick={() => setPeriod('monthly')}
+        >
+          Every month
+        </button>
+        <button
+          type="button"
+          aria-pressed={period === 'move-in'}
+          onClick={() => setPeriod('move-in')}
+        >
+          When you move in
+        </button>
+      </div>
+      <p className="price-heading">
+        <strong>
+          {money(period === 'monthly' ? monthlyTotal(listing) : moveInTotal(listing))}
+        </strong>
+        <span>{period === 'monthly' ? '/ month, known costs' : 'known move-in amount'}</span>
+      </p>
+      <div className="cost-breakdown">
+        {rows.map(([label, amount]) => (
+          <div className="cost-row" key={label}>
+            <span>{label}</span>
+            <span>{money(amount)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="utility-note">
+        <span className="utility-dot" /> Utilities: <strong>{listing.utilities}</strong>
+        {listing.utilities !== 'Included' && '. Not included in the totals.'}
+      </div>
+      {period === 'move-in' && (
+        <p className="fine-print">
+          *Confirm deposit deductions and refund terms with the owner in writing.
+        </p>
+      )}
+      <div className="cost-underline" />
+      <div id="enquire">{children}</div>
+      <ReportStay id={listing.id} ownerId={listing.ownerId} />
+    </aside>
+  );
+}
 export default function StayDetail({ id }) {
   const [listing, setListing] = useState(null),
     [error, setError] = useState(''),
@@ -29,16 +119,17 @@ export default function StayDetail({ id }) {
       active = false;
     };
   }, [id]);
-  async function submit(e) {
-    e.preventDefault();
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
     setFormError('');
     setBusy(true);
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(event.currentTarget);
     try {
       await api.inquire(id, Object.fromEntries(form));
       setSent(true);
-    } catch (error) {
-      setFormError(error.message);
+    } catch (e) {
+      setFormError(e.message);
     } finally {
       setBusy(false);
     }
@@ -48,191 +139,330 @@ export default function StayDetail({ id }) {
       <main id="main" className="container content-page">
         <div className="page-header" />
         <div className="empty-state">
-          <h1>Door not found.</h1>
+          <p className="eyebrow">A SMALL DETOUR.</p>
+          <h1>That door’s closed.</h1>
           <p>{error}</p>
           <Link href="/explore" className="button">
-            Explore other stays
+            Find another possibility <ArrowUpRight size={18} />
           </Link>
         </div>
       </main>
     );
   if (!listing)
     return (
-      <main id="main" className="container content-page">
-        <div className="page-header" />
-        <div className="skeleton" />
+      <main
+        id="main"
+        className="container content-page stay-editorial"
+        aria-busy="true"
+        aria-label="Loading stay details"
+      >
+        <div className="page-header">
+          <div className="skeleton skeleton-title" />
+        </div>
+        <div className="skeleton detail-loading" />
+        <div className="detail-grid">
+          <div className="skeleton" />
+          <div className="skeleton" />
+        </div>
       </main>
     );
   const saved = favorites.some((l) => l.id === id),
     today = new Date().toISOString().slice(0, 10),
     earliest = listing.availableFrom > today ? listing.availableFrom : today;
+  function nextPhoto(delta) {
+    setPhoto((index) => (index + delta + listing.photos.length) % listing.photos.length);
+  }
   return (
-    <main id="main" className="container content-page">
+    <main id="main" className="container content-page stay-editorial">
       <div className="detail-top">
-        <Link href="/explore" className="text-link">
-          All stays
+        <Link href="/explore" className="back-link">
+          <ArrowLeft size={16} /> Back to the possibilities
         </Link>
         <div className="inline-actions">
-          <button className="button small outline" onClick={() => toggleCompare(id)}>
-            {compare.includes(id) ? 'Added to comparison' : 'Compare stay'}
+          <button
+            className="detail-action"
+            type="button"
+            aria-pressed={compare.includes(id)}
+            onClick={() => toggleCompare(id)}
+          >
+            {compare.includes(id) ? <CheckCheck size={17} /> : <Plus size={17} />}
+            <span>{compare.includes(id) ? 'In your comparison' : 'Compare this stay'}</span>
           </button>
           <button
-            className="icon-button"
+            className={`detail-action ${saved ? 'is-saved' : ''}`}
+            type="button"
             aria-label={saved ? 'Unsave this stay' : 'Save this stay'}
             aria-pressed={saved}
             onClick={() => toggleFavorite(listing)}
           >
-            <Heart fill={saved ? 'currentColor' : 'none'} />
+            <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
+            <span>{saved ? 'Saved' : 'Save'}</span>
           </button>
         </div>
       </div>
-      <div className="detail-heading">
-        <span className="pill">{listing.type}</span>
-        <h1>{listing.title}</h1>
-        <p className="location">
-          <MapPin size={17} />
-          {listing.locality}, {listing.city} · Approximate area
-        </p>
-      </div>
-      <div className="detail-photo">
-        <PropertyImage
-          src={listing.photos[photo]}
-          sizes="(max-width: 900px) 100vw, 1200px"
-          alt={
-            listing.isDemo
-              ? 'Illustrative interior, not an actual available property'
-              : `${listing.title}, photo ${photo + 1}`
-          }
-        />
-        <span>
-          {listing.isDemo
-            ? 'Demo stay · illustrative photo'
-            : 'Owner-provided photo · not independently verified'}
-        </span>
-      </div>
-      {listing.photos.length > 1 && (
-        <div className="photo-thumbs">
-          {listing.photos.map((url, index) => (
-            <button
-              key={url}
-              onClick={() => setPhoto(index)}
-              aria-label={`View photo ${index + 1}`}
-              aria-pressed={photo === index}
-            >
-              <PropertyImage src={url} alt="" sizes="85px" />
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="detail-grid">
+      <header className="detail-heading">
         <div>
-          <section className="detail-section">
-            <h2>Make room for everyday life.</h2>
+          <p className="eyebrow">
+            <span className="live-dot" /> {listing.type.toUpperCase()} /{' '}
+            {listing.city.toUpperCase()}
+          </p>
+          <h1>
+            {listing.title}
+            <span className="detail-title-star" aria-hidden="true">
+              ✳
+            </span>
+          </h1>
+          <p className="location">
+            <MapPin size={16} />
+            {listing.locality}, {listing.city}
+            <span>Approximate area</span>
+          </p>
+        </div>
+        <div className="detail-source-label">
+          <span>{listing.isDemo ? 'A LITTLE PREVIEW' : 'FROM THE OWNER'}</span>
+          <strong>{listing.isDemo ? 'Sample stay.' : 'Owner-listed.'}</strong>
+          <p>
+            {listing.isDemo
+              ? 'Illustrative photos and details.'
+              : 'Details to confirm during your visit.'}
+          </p>
+        </div>
+      </header>
+      <div className="gallery-layout">
+        <div className="gallery-main">
+          <div
+            className="detail-photo"
+            role="group"
+            aria-label="Property photos"
+            tabIndex={listing.photos.length > 1 ? 0 : undefined}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                nextPhoto(1);
+              }
+              if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                nextPhoto(-1);
+              }
+            }}
+          >
+            <PropertyImage
+              src={listing.photos[photo]}
+              priority={photo === 0}
+              sizes="(max-width: 900px) 100vw, 800px"
+              alt={
+                listing.isDemo
+                  ? 'Illustrative interior, not an actual available property'
+                  : `${listing.title}, photo ${photo + 1}`
+              }
+            />
+            <div className="gallery-photo-label">
+              {listing.isDemo ? 'Illustrative photo' : 'Owner-provided photo'}
+            </div>
+            <div className="gallery-navigation">
+              {listing.photos.length > 1 && (
+                <button
+                  type="button"
+                  aria-label="Previous property photo"
+                  onClick={() => nextPhoto(-1)}
+                >
+                  <ArrowLeft size={18} />
+                </button>
+              )}
+              <span aria-live="polite">
+                {String(photo + 1).padStart(2, '0')} /{' '}
+                {String(listing.photos.length).padStart(2, '0')}
+              </span>
+              {listing.photos.length > 1 && (
+                <button type="button" aria-label="Next property photo" onClick={() => nextPhoto(1)}>
+                  <ArrowRight size={18} />
+                </button>
+              )}
+            </div>
+          </div>
+          {listing.photos.length > 1 && (
+            <div className="photo-thumbs">
+              {listing.photos.map((url, index) => (
+                <button
+                  type="button"
+                  key={`${index}:${url}`}
+                  onClick={() => setPhoto(index)}
+                  aria-label={`View photo ${index + 1}`}
+                  aria-pressed={photo === index}
+                >
+                  <PropertyImage src={url} alt="" sizes="85px" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="room-at-a-glance">
+          <span className="eyebrow">ROOM FOR YOUR EVERYDAY.</span>
+          <span className="glance-art" aria-hidden="true">
+            <i />
+            <b />
+            <em />
+          </span>
+          <div className="glance-stat">
+            <BedDouble size={20} />
+            <p>
+              <strong>{listing.bedroomOccupants}</strong>
+              <span>
+                {listing.bedroomOccupants === 1 ? 'person in your bedroom' : 'people per bedroom'}
+              </span>
+            </p>
+          </div>
+          <div className="glance-stat">
+            <Users size={20} />
+            <p>
+              <strong>{listing.householdSize}</strong>
+              <span>in the whole household</span>
+            </p>
+          </div>
+          <div className="glance-stat">
+            <Bath size={20} />
+            <p>
+              <strong>{listing.bathrooms}</strong>
+              <span>{listing.bathrooms === 1 ? 'bathroom' : 'bathrooms'}</span>
+            </p>
+          </div>
+          <p className="glance-footnote">
+            Owner-provided details.
+            <br />
+            The everyday, a little clearer.
+          </p>
+        </div>
+      </div>
+      <nav className="detail-section-nav" aria-label="Stay sections">
+        <a href="#about">The place</a>
+        <a href="#household">The people & space</a>
+        <a href="#practical">The practical things</a>
+        <a href="#costs">
+          The costs <ArrowUpRight size={13} />
+        </a>
+      </nav>
+      <div className="detail-grid">
+        <div className="detail-story">
+          <section className="detail-section" id="about">
+            <p className="eyebrow">01 / A CLOSER LOOK</p>
+            <h2>
+              A little space.
+              <br />
+              <em>A lot of possibility.</em>
+            </h2>
             <p>{listing.description}</p>
-            <div className="pills">
+            <div className="amenity-badges">
               {listing.amenities.map((a) => (
-                <span className="pill" key={a}>
-                  <Check size={13} /> {a}
+                <span key={a}>
+                  <Check size={14} />
+                  {a}
                 </span>
               ))}
             </div>
           </section>
-          <section className="detail-section">
-            <h2>
-              <Users size={24} /> The people & the space
-            </h2>
-            <div className="pills">
-              <span className="pill">
-                {listing.bedroomOccupants} {listing.bedroomOccupants === 1 ? 'person' : 'people'} in
-                your bedroom
-              </span>
-              <span className="pill">{listing.householdSize} in the household</span>
-              <span className="pill">
-                {listing.bathrooms} {listing.bathrooms === 1 ? 'bathroom' : 'bathrooms'}
-              </span>
+          <Reveal>
+            <section className="detail-section" id="household">
+              <p className="eyebrow">02 / LIFE BEHIND THE DOOR</p>
+              <h2>
+                Your space.
+                <br />
+                <em>And who you share it with.</em>
+              </h2>
+              <p>
+                {listing.householdNotes ||
+                  'Household details have not been provided. Ask the owner before arranging a visit.'}
+              </p>
+              <div className="occupancy-facts">
+                <div>
+                  <BedDouble size={20} />
+                  <strong>
+                    {listing.bedroomOccupants === 1
+                      ? 'Your own bedroom'
+                      : `${listing.bedroomOccupants} per bedroom`}
+                  </strong>
+                  <span>
+                    {listing.bedroomOccupants === 1
+                      ? 'A little more personal space.'
+                      : 'Shared sleeping space.'}
+                  </span>
+                </div>
+                <div>
+                  <Users size={20} />
+                  <strong>{listing.householdSize} in the home</strong>
+                  <span>Includes everyone in the household.</span>
+                </div>
+              </div>
+              <div className="detail-room-concept">
+                <RoomViewer compact occupants={listing.bedroomOccupants} />
+              </div>
+              <p className="fine-print">
+                {listing.householdSource}. The 3D room is a concept illustration; furniture,
+                dimensions and layout are not verified. Resident identities and private routines are
+                not published.
+              </p>
+            </section>
+          </Reveal>
+          <Reveal>
+            <section className="detail-section" id="practical">
+              <p className="eyebrow">03 / THE PRACTICAL LITTLE THINGS</p>
+              <h2>
+                Know before
+                <br />
+                <em>you pack.</em>
+              </h2>
+              <div className="practical-grid">
+                <div>
+                  <CalendarDays size={20} />
+                  <span>Available from</span>
+                  <strong>{formatDate(listing.availableFrom)}</strong>
+                </div>
+                <div>
+                  <Clock3 size={20} />
+                  <span>Minimum stay</span>
+                  <strong>
+                    {listing.minStayMonths} {listing.minStayMonths === 1 ? 'month' : 'months'}
+                  </strong>
+                </div>
+                <div>
+                  <LogOut size={20} />
+                  <span>Notice period</span>
+                  <strong>{listing.noticeDays} days</strong>
+                </div>
+              </div>
+              <h3 className="house-rules-heading">A little house etiquette.</h3>
+              <p>
+                {listing.houseRules ||
+                  'House rules have not been provided. Ask the owner about visitors, quiet hours and shared spaces.'}
+              </p>
+            </section>
+          </Reveal>
+          <section className="visit-note">
+            <Info size={27} />
+            <div>
+              <h3>Ask. Visit. Then decide.</h3>
+              <p>
+                Check the property and written terms before sharing documents or paying. Listings
+                are not independently verified, and StayYaar does not take deposits or reservations.
+              </p>
             </div>
-            <p style={{ marginTop: 20 }}>
-              {listing.householdNotes ||
-                'Household details have not been provided. Ask the owner before arranging a visit.'}
-            </p>
-            <p className="fine-print" style={{ marginTop: 16 }}>
-              {listing.householdSource}. Resident identities, contact details, and private routines
-              are not published.
-            </p>
-          </section>
-          <section className="detail-section">
-            <h2>The practical little details</h2>
-            <div className="cost-row">
-              <span>Available from</span>
-              <strong>{listing.availableFrom}</strong>
-            </div>
-            <div className="cost-row">
-              <span>Minimum stay</span>
-              <strong>{listing.minStayMonths} months</strong>
-            </div>
-            <div className="cost-row">
-              <span>Notice period</span>
-              <strong>{listing.noticeDays} days</strong>
-            </div>
-            <p style={{ marginTop: 20 }}>
-              {listing.houseRules || 'House rules have not been provided.'}
-            </p>
-          </section>
-          <section className="detail-section">
-            <h2>Ask. Visit. Then decide.</h2>
-            <p>
-              Owner verification and verified-tenant reviews are not available yet. Check the
-              property and written terms before sharing documents or making a payment. StayYaar does
-              not take deposits or reservations.
-            </p>
           </section>
         </div>
-        <aside className="cost-panel">
-          <h2>A clear look at the costs</h2>
-          <p className="price-heading">
-            <strong>{money(monthlyTotal(listing))}</strong>
-            <span> / month known cost</span>
-          </p>
-          <div className="cost-row">
-            <span>Base rent</span>
-            <span>{money(listing.rent)}</span>
-          </div>
-          <div className="cost-row">
-            <span>Maintenance</span>
-            <span>{money(listing.maintenance)}</span>
-          </div>
-          <div className="cost-row total">
-            <span>Known recurring total</span>
-            <span>{money(monthlyTotal(listing))}</span>
-          </div>
-          <div className="utility-note">
-            Utilities: <strong>{listing.utilities}</strong>
-            {listing.utilities !== 'Included' && '. These costs are not included in the total.'}
-          </div>
-          <div className="cost-row">
-            <span>Refundable deposit*</span>
-            <span>{money(listing.deposit)}</span>
-          </div>
-          <div className="cost-row">
-            <span>One-time fees</span>
-            <span>{money(listing.oneTimeFee)}</span>
-          </div>
-          <div className="cost-row total">
-            <span>Known move-in amount</span>
-            <span>{money(moveInTotal(listing))}</span>
-          </div>
-          <p className="fine-print">
-            Includes first month, deposit and one-time fees. *Confirm deposit deductions and refund
-            terms in writing.
-          </p>
+        <Costs listing={listing}>
           {sent ? (
-            <div className="success" style={{ marginTop: 25 }}>
-              Your enquiry is on its way.{' '}
-              <Link href="/inquiries" className="text-link">
-                Follow it here
+            <div className="enquiry-success" role="status">
+              <span>
+                <Check size={25} />
+              </span>
+              <h3>A conversation has begun.</h3>
+              <p>Your enquiry was saved. Keep track of the response in your inbox.</p>
+              <Link href="/inquiries" className="button">
+                Open your enquiries <ArrowUpRight size={17} />
               </Link>
-              .
             </div>
+          ) : user?.id === listing.ownerId ? (
+            <Link href={`/dashboard/listing?id=${id}`} className="button">
+              Manage your stay <ArrowUpRight size={17} />
+            </Link>
           ) : user && !user.emailVerified && user.requiresEmailVerification ? (
             <div className="utility-note">
               <p>Confirm your email before contacting an owner.</p>
@@ -240,26 +470,27 @@ export default function StayDetail({ id }) {
                 Verify in My account
               </Link>
             </div>
-          ) : user && user.id !== listing.ownerId ? (
+          ) : user ? (
             <form className="inquiry-form" onSubmit={submit}>
-              <h3>Let’s start a conversation.</h3>
+              <h3>Could this be your place?</h3>
+              <p className="fine-print">Start with a conversation.</p>
               <label className="field">
-                Preferred move-in
+                Your preferred move-in
                 <input required type="date" name="moveIn" min={earliest} defaultValue={earliest} />
               </label>
               <label className="field">
-                A note for the owner
+                Say hello to the owner
                 <textarea
                   name="message"
                   required
                   minLength={20}
                   maxLength={2000}
-                  placeholder="Introduce yourself and ask about a visit, house rules, or anything that matters to you."
+                  placeholder="A little about you, a question about the stay, or a good time for a visit…"
                 />
               </label>
               <p className="fine-print">
-                Sending shares your name, email and message with this owner. This is an enquiry, not
-                a booking.
+                This shares your name, email and message with the owner. An enquiry is a
+                conversation, never a booking.
               </p>
               {formError && (
                 <p role="alert" className="error">
@@ -267,24 +498,30 @@ export default function StayDetail({ id }) {
                 </p>
               )}
               <button className="button" disabled={busy}>
-                {busy ? 'Sending…' : 'Enquire about this stay'}
+                {busy ? 'Sending your hello…' : 'Start a conversation'}
+                <ArrowUpRight size={17} />
               </button>
             </form>
-          ) : user?.id === listing.ownerId ? (
-            <Link href={`/dashboard/listing?id=${id}`} className="button" style={{ marginTop: 20 }}>
-              Manage your stay
-            </Link>
           ) : (
-            <Link
-              href={`/login?next=/stays/${id}`}
-              className="button"
-              style={{ marginTop: 20, width: '100%' }}
-            >
-              Sign in to enquire
-            </Link>
+            <div className="signed-out-enquiry">
+              <h3>Could this be your place?</h3>
+              <p>
+                Sign in to ask the owner about a visit, house rules, or the details that matter to
+                you.
+              </p>
+              <Link href={`/login?next=/stays/${encodeURIComponent(id)}`} className="button">
+                Say hello to the owner <ArrowUpRight size={17} />
+              </Link>
+              <small>A conversation, never a booking.</small>
+            </div>
           )}
-          <ReportStay id={id} ownerId={listing.ownerId} />
-        </aside>
+        </Costs>
+      </div>
+      <div className="detail-next">
+        <span>STILL EXPLORING?</span>
+        <Link href="/explore">
+          There’s more room out there. <ArrowUpRight size={24} />
+        </Link>
       </div>
     </main>
   );
