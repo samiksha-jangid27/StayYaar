@@ -2,13 +2,24 @@
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Search } from 'lucide-react';
+import {
+  Search,
+  ArrowUpRight,
+  SlidersHorizontal,
+  LayoutGrid,
+  Rows3,
+  X,
+  ArrowDown,
+} from 'lucide-react';
 import { STAY_TYPES, AMENITIES, CITIES } from '@stayyaar/domain';
 import { api } from '@/lib/api';
 import ListingCard from '@/components/listing-card';
-function Results({ query }) {
+import ListingSkeleton from '@/components/listing-skeleton';
+import DiscoveryHeading from '@/components/discovery-heading';
+function Results({ query, layout }) {
   const [data, setData] = useState(null),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     api
@@ -18,7 +29,7 @@ function Results({ query }) {
         if (e.name !== 'AbortError') setError(e.message);
       });
     return () => controller.abort();
-  }, [query]);
+  }, [query, attempt]);
   const router = useRouter();
   function page(value) {
     const p = new URLSearchParams(query);
@@ -28,30 +39,49 @@ function Results({ query }) {
   if (error)
     return (
       <div className="error" role="alert">
-        {error} <Link href="/explore">Reset filters</Link>
+        {error}{' '}
+        <button
+          type="button"
+          className="button small outline"
+          onClick={() => {
+            setError('');
+            setAttempt((n) => n + 1);
+          }}
+        >
+          Try again
+        </button>{' '}
+        <Link href="/explore">Reset filters</Link>
       </div>
     );
   if (!data)
     return (
-      <div className="listing-grid" aria-label="Loading results">
-        {[1, 2, 3].map((n) => (
-          <div key={n} className="skeleton" />
-        ))}
-      </div>
+      <>
+        <div className="results-heading" role="status">
+          Finding the possibilities…
+        </div>
+        <div
+          className={`listing-grid discovery-cards ${layout === 'list' ? 'listing-rows' : ''}`}
+          aria-label="Loading results"
+        >
+          {[1, 2, 3, 4].map((n) => (
+            <ListingSkeleton key={n} />
+          ))}
+        </div>
+      </>
     );
   return (
     <>
-      <div className="results-heading">
+      <div className="results-heading" role="status" aria-live="polite">
         <p>
           <strong>
             {data.total} {data.total === 1 ? 'stay' : 'stays'}
           </strong>{' '}
           with room for your next chapter
         </p>
-        <p className="muted">Prices show known monthly costs.</p>
+        <p className="muted">A little closer to feeling at home.</p>
       </div>
       {data.listings.length ? (
-        <div className="listing-grid">
+        <div className={`listing-grid discovery-cards ${layout === 'list' ? 'listing-rows' : ''}`}>
           {data.listings.map((l) => (
             <ListingCard key={l.id} listing={l} />
           ))}
@@ -93,6 +123,8 @@ export default function Explore() {
   const params = useSearchParams(),
     router = useRouter(),
     query = params.toString();
+  const [filtersOpen, setFiltersOpen] = useState(false),
+    [layout, setLayout] = useState('grid');
   const timer = useRef(null);
   const formRef = useRef(null);
   const submittedQueries = useRef(new Set());
@@ -112,6 +144,7 @@ export default function Explore() {
     }
   }, [query]);
   function searchForm(formElement, replace = false) {
+    if (!formElement.checkValidity()) return;
     const form = new FormData(formElement),
       p = new URLSearchParams();
     for (const [k, v] of form) if (v && k !== 'amenities') p.set(k, v);
@@ -135,114 +168,229 @@ export default function Explore() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => searchForm(form, true), 400);
   }
+  const active = Object.entries(Object.fromEntries(params)).filter(
+    ([key, value]) => value && !['page', 'limit', 'sort'].includes(key),
+  );
+  function removeFilter(key) {
+    const next = new URLSearchParams(query);
+    next.delete(key);
+    next.delete('page');
+    router.push(`/explore?${next}`, { scroll: false });
+  }
+  const autoSubmit = () => formRef.current?.requestSubmit();
   return (
-    <main id="main" className="container content-page">
-      <div className="page-header">
-        <p className="eyebrow">YOUR NEIGHBOURHOOD IS OUT THERE</p>
-        <h1>
-          Find a place.
-          <br />
-          <em>Feel at home.</em>
-        </h1>
-        <p>
-          A short stay, a shared space, or a corner that’s all yours. Start with what matters to
-          you.
-        </p>
-      </div>
-      <form ref={formRef} onSubmit={submit} className="filters">
-        <div className="filter-grid">
-          <label className="field">
-            Where would you like to live?
-            <input
-              name="q"
-              onChange={debounce}
-              placeholder="City, locality, or landmark"
-              defaultValue={params.get('q') || ''}
-            />
-          </label>
-          <label className="field">
-            City
-            <select name="city" defaultValue={params.get('city') || ''}>
-              <option value="">Every city</option>
-              {CITIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Kind of stay
-            <select name="type" defaultValue={params.get('type') || ''}>
-              <option value="">All stays</option>
-              {STAY_TYPES.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Monthly budget (₹)
-            <input
-              name="maxRent"
-              type="number"
-              min="1"
-              max="10000000"
-              placeholder="No maximum"
-              defaultValue={params.get('maxRent') || ''}
-            />
-          </label>
-        </div>
-        <details className="filter-extra">
-          <summary>A few more things that matter</summary>
-          <div className="filter-grid">
-            <label className="field">
-              Move-in date
-              <input name="moveIn" type="date" defaultValue={params.get('moveIn') || ''} />
-            </label>
-            <label className="field">
-              Stay length (months)
-              <input
-                name="months"
-                type="number"
-                min="1"
-                max="36"
-                defaultValue={params.get('months') || ''}
-                placeholder="Flexible"
-              />
-            </label>
-          </div>
-          <div className="checkbox-row">
-            {AMENITIES.map((a) => (
-              <label key={a} className="checkbox-label">
-                <input
-                  name="amenities"
-                  value={a}
-                  type="checkbox"
-                  defaultChecked={(params.get('amenities') || '').split(',').includes(a)}
-                />
-                {a}
-              </label>
-            ))}
-          </div>
-        </details>
-        <div className="filter-actions">
-          <label className="field">
-            Sort by
-            <select name="sort" defaultValue={params.get('sort') || 'recommended'}>
-              <option value="recommended">Recently added</option>
-              <option value="price-asc">Monthly cost: low to high</option>
-              <option value="price-desc">Monthly cost: high to low</option>
-            </select>
-          </label>
-          <div className="inline-actions">
-            <Link className="text-link" href="/explore">
-              Clear filters
+    <main id="main" className="container content-page discover-page">
+      <DiscoveryHeading />
+      <div className="city-tabs" aria-label="Explore a city">
+        <Link href="/explore" aria-current={!params.get('city') ? 'page' : undefined}>
+          Everywhere <ArrowUpRight size={14} />
+        </Link>
+        {CITIES.map((city) => {
+          const p = new URLSearchParams(query);
+          p.set('city', city);
+          p.delete('page');
+          return (
+            <Link
+              href={`/explore?${p}`}
+              key={city}
+              aria-current={params.get('city') === city ? 'page' : undefined}
+            >
+              {city}
             </Link>
-            <button className="button" type="submit">
-              <Search size={18} /> Find my stay
-            </button>
-          </div>
+          );
+        })}
+        <span>ROOMS FOR REAL LIFE.</span>
+      </div>
+      <div className="discovery-toolbar">
+        <div className="discovery-query">
+          <Search size={21} />
+          <input
+            form="stay-filters"
+            name="q"
+            aria-label="Search city, neighbourhood or landmark"
+            placeholder="A city, a neighbourhood, a little possibility…"
+            maxLength={100}
+            defaultValue={params.get('q') || ''}
+            onChange={debounce}
+          />
+          <kbd aria-hidden="true">↵</kbd>
         </div>
-      </form>
-      <Results key={`results:${query}`} query={query} />
+        <button
+          type="button"
+          className="filter-toggle button outline small"
+          aria-expanded={filtersOpen}
+          aria-controls="stay-filters"
+          onClick={() => setFiltersOpen(!filtersOpen)}
+        >
+          <SlidersHorizontal size={17} /> Filters
+        </button>
+        <div className="view-switch" aria-label="Result layout">
+          <button
+            type="button"
+            aria-label="Grid view"
+            aria-pressed={layout === 'grid'}
+            onClick={() => setLayout('grid')}
+          >
+            <LayoutGrid size={18} />
+          </button>
+          <button
+            type="button"
+            aria-label="List view"
+            aria-pressed={layout === 'list'}
+            onClick={() => setLayout('list')}
+          >
+            <Rows3 size={18} />
+          </button>
+        </div>
+      </div>
+      <div className="discover-layout">
+        <aside className={`filter-column ${filtersOpen ? 'filters-open' : ''}`}>
+          <form id="stay-filters" ref={formRef} onSubmit={submit} className="filters">
+            <div className="filter-title">
+              <span>
+                <SlidersHorizontal size={16} /> MAKE IT YOURS
+              </span>
+              <Link href="/explore">Reset</Link>
+            </div>
+            {params.get('limit') && (
+              <input type="hidden" name="limit" value={params.get('limit')} />
+            )}
+            <div className="filter-grid">
+              <label className="field">
+                Your city
+                <select name="city" defaultValue={params.get('city') || ''} onChange={autoSubmit}>
+                  <option value="">Every city</option>
+                  {CITIES.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                A place that feels like
+                <select name="type" defaultValue={params.get('type') || ''} onChange={autoSubmit}>
+                  <option value="">Every kind of stay</option>
+                  {STAY_TYPES.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                Monthly budget, up to
+                <input
+                  name="maxRent"
+                  type="number"
+                  min="1"
+                  max="10000000"
+                  placeholder="₹ No upper limit"
+                  defaultValue={params.get('maxRent') || ''}
+                  onChange={debounce}
+                />
+                <small>Rent + maintenance. Utilities may be extra.</small>
+              </label>
+            </div>
+            <details className="filter-extra">
+              <summary>
+                A few practical things <span>+</span>
+              </summary>
+              <div className="filter-grid">
+                <label className="field">
+                  Move-in date
+                  <input name="moveIn" type="date" defaultValue={params.get('moveIn') || ''} />
+                </label>
+                <label className="field">
+                  Stay length, in months
+                  <input
+                    name="months"
+                    type="number"
+                    min="1"
+                    max="36"
+                    placeholder="A little flexible"
+                    defaultValue={params.get('months') || ''}
+                  />
+                </label>
+              </div>
+            </details>
+            <fieldset className="amenity-filters">
+              <legend>The everyday essentials</legend>
+              <div className="checkbox-row">
+                {AMENITIES.map((a) => (
+                  <label key={a} className="checkbox-label">
+                    <input
+                      name="amenities"
+                      value={a}
+                      type="checkbox"
+                      defaultChecked={(params.get('amenities') || '').split(',').includes(a)}
+                      onChange={debounce}
+                    />
+                    {a}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="field sort-field">
+              Sort the possibilities
+              <select
+                name="sort"
+                defaultValue={params.get('sort') || 'recommended'}
+                onChange={autoSubmit}
+              >
+                <option value="recommended">Recently added</option>
+                <option value="price-asc">Monthly cost: low to high</option>
+                <option value="price-desc">Monthly cost: high to low</option>
+              </select>
+            </label>
+            <button className="button filter-submit" type="submit">
+              Find my place <ArrowUpRight size={18} />
+            </button>
+            <p className="filter-fine-print">Good decisions start with clear details.</p>
+          </form>
+          <div className="search-side-note">
+            <span aria-hidden="true">↳</span>
+            <p>
+              Save a few.
+              <br />
+              Compare the details.
+              <br />
+              <em>Take your time.</em>
+            </p>
+            <Link href="/compare">
+              Your comparison <ArrowUpRight size={15} />
+            </Link>
+          </div>
+        </aside>
+        <section className="results-column" aria-label="Available stays">
+          <div className="search-context">
+            <p>
+              <span className="live-dot" /> {params.get('city') || 'ALL NEIGHBOURHOODS'}
+            </p>
+            <span>
+              KNOWN MONTHLY PRICES <ArrowDown size={12} />
+            </span>
+          </div>
+          {active.length > 0 && (
+            <div className="applied-filters" aria-label="Applied filters">
+              {active.map(([key, value]) => (
+                <button
+                  type="button"
+                  key={key}
+                  onClick={() => removeFilter(key)}
+                  aria-label={`Remove ${key} filter: ${value}`}
+                >
+                  <span>
+                    {key === 'maxRent'
+                      ? `Up to ₹${Number(value).toLocaleString('en-IN')}`
+                      : key === 'months'
+                        ? `${value} months`
+                        : value}
+                  </span>
+                  <X size={13} />
+                </button>
+              ))}
+            </div>
+          )}
+          <Results key={`results:${query}`} query={query} layout={layout} />
+        </section>
+      </div>
     </main>
   );
 }
