@@ -2972,3 +2972,9 @@ body {
 .card-bottom > div {
   min-width: 0;
 }
+
+/* A tall sticky panel must scroll far enough for its last field/button to be reachable. */
+.stay-editorial .cost-panel {
+  top: min(82px, calc(100vh - var(--cost-height, 900px) - 24px));
+  top: min(82px, calc(100dvh - var(--cost-height, 900px) - 24px));
+}

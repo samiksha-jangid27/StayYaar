@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import {
   MapPin,
@@ -34,6 +34,19 @@ const formatDate = (value) =>
   });
 function Costs({ listing, children }) {
   const [period, setPeriod] = useState('monthly');
+  const panel = useRef(null);
+  useEffect(() => {
+    const element = panel.current;
+    const measure = () =>
+      element.style.setProperty(
+        '--cost-height',
+        `${Math.ceil(element.getBoundingClientRect().height)}px`,
+      );
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, []);
   const formattedTotal = money(period === 'monthly' ? monthlyTotal(listing) : moveInTotal(listing));
   const rows =
     period === 'monthly'
@@ -47,7 +60,7 @@ function Costs({ listing, children }) {
           ['One-time fees', listing.oneTimeFee],
         ];
   return (
-    <aside className="cost-panel" id="costs">
+    <aside ref={panel} className="cost-panel" id="costs">
       <div className="cost-panel-top">
         <span className="eyebrow">THE NUMBERS, IN THE OPEN.</span>
         <span aria-hidden="true">↗</span>
