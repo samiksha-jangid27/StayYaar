@@ -6,11 +6,11 @@
 
 StayYaar puts the practical details next to the photos: known monthly costs, deposits, extra utilities, bedroom occupancy, household size, and owner-provided house rules. A Next.js website and a native Expo application use the same Express API. Development uses SQLite; the hosted API supports persistent PostgreSQL.
 
-![StayYaar website](docs/images/website-desktop.jpg)
+![StayYaar interactive discovery homepage](docs/images/redesign-home-desktop.jpg)
 
-For the latest performance/security changes and unresolved launch requirements, read the [production status](docs/PRODUCTION_STATUS.md) and [deployment configuration](deploy/README.md).
+This is a **portfolio engineering project**: a visually distinctive demo with explainable full-stack behaviour. Read the [interactive redesign and validation](docs/UI_REDESIGN.md), [architecture](docs/ARCHITECTURE.md), and [engineering/deployment status](docs/PRODUCTION_STATUS.md).
 
-The launch budget is **₹0**. [Free pilot setup](deploy/FREE_HOSTING.md) uses provider subdomains, Netlify Free, Render Free, Neon Free PostgreSQL and Upstash Redis Free. It includes browser home-screen installation. Accounts, live secrets, provider quotas and actual deployment remain operator steps; a Free plan does not imply always-on or unlimited capacity.
+The budget is **₹0**, and the local demo needs no cloud accounts or secrets. [Optional free hosting](deploy/FREE_HOSTING.md) is documented for sharing a demo. Provider setup and real deployment remain separate; Free services have quotas and cold starts.
 
 ## What you can use today
 
@@ -20,7 +20,8 @@ The launch budget is **₹0**. [Free pilot setup](deploy/FREE_HOSTING.md) uses p
 - Verify email, recover passwords and close accounts. Production publication requires staff review; private listing reports and an audited staff console support moderation. [Account and moderation setup](docs/ACCOUNTS_AND_MODERATION.md).
 - Send an enquiry and track it. Owners can accept or decline a conversation; senders can cancel a pending enquiry.
 - Create, edit, publish, draft, and archive properties in the owner studio on **both clients**.
-- Use responsive web layouts, keyboard-accessible controls, and reduced-motion-aware entrance animations.
+- Explore the original interactive 3D room: rotate it, change its lighting, switch private/shared concepts, pause motion, or use the illustration fallback. The model is clearly labelled as a concept.
+- Use responsive grid/list discovery, URL-based filters, keyboard photo controls, skeleton states, and reduced-motion-aware interactions.
 
 **This is a working discovery and enquiry release, not a production housing marketplace.** No booking, payment, independent verification, verified-tenant reviews, AI matching, or real property inventory is claimed. Those require additional product and operational work. [See the release boundaries and next milestones](docs/ROADMAP.md).
 
