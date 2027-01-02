@@ -74,12 +74,15 @@ function fixture() {
     setSize(width, height) {
       this.size = [width, height];
     }
-    render(scene) {
+    render(scene, camera) {
+      this.cameraPosition = camera.position.clone();
       this.draws++;
       scene.traverse((node) => {
         for (const resource of [
           node.geometry,
           ...(Array.isArray(node.material) ? node.material : [node.material]),
+          node.material?.map,
+          node.material?.bumpMap,
         ]) {
           if (resource && !resources.has(resource)) {
             resources.set(resource, 0);
@@ -206,6 +209,34 @@ test('scene initialisation failures also release the newly created renderer', ()
     assert.equal(f.host.children.length, 0);
     assert.equal(f.frames.size, 0);
   } finally {
+    f.restore();
+  }
+});
+
+test('camera presets work without a perpetual loop and reduced motion skips interpolation', () => {
+  const f = fixture();
+  let room;
+  try {
+    room = createRoomScene(f.T, RoundedBoxGeometry, f.host, {});
+    room.setMotion(false, true);
+    f.frame(100);
+    const overview = f.renderers[0].cameraPosition.clone();
+    room.setView('bedroom');
+    f.frame(140);
+    const bedroom = f.renderers[0].cameraPosition.clone();
+    assert.ok(overview.distanceTo(bedroom) > 1);
+    assert.equal(f.frames.size, 0, 'A reduced-motion camera change uses one explicit frame');
+    room.setView('living');
+    f.frame(180);
+    assert.ok(bedroom.distanceTo(f.renderers[0].cameraPosition) > 1);
+    assert.equal(f.frames.size, 0);
+    room.reset();
+    f.frame(220);
+    assert.ok(overview.distanceTo(f.renderers[0].cameraPosition) < 0.001);
+    room.setView('unknown');
+    assert.equal(f.frames.size, 0, 'Unknown camera presets do not schedule work');
+  } finally {
+    room?.dispose();
     f.restore();
   }
 });
