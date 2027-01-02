@@ -62,7 +62,7 @@ function Costs({ listing, children }) {
   return (
     <aside ref={panel} className="cost-panel" id="costs">
       <div className="cost-panel-top">
-        <span className="eyebrow">THE NUMBERS, IN THE OPEN.</span>
+        <span className="eyebrow">YOUR COST BREAKDOWN</span>
         <span aria-hidden="true">↗</span>
       </div>
       <div className="cost-tabs" aria-label="Cost breakdown">
@@ -82,8 +82,8 @@ function Costs({ listing, children }) {
         </button>
       </div>
       <p className="price-heading">
-        <strong>
-          {money(period === 'monthly' ? monthlyTotal(listing) : moveInTotal(listing))}
+        <strong className={formattedTotal.length > 10 ? 'long-price' : undefined}>
+          {formattedTotal}
         </strong>
         <span>{period === 'monthly' ? '/ month, known costs' : 'known move-in amount'}</span>
       </p>
@@ -189,13 +189,14 @@ export default function StayDetail({ id }) {
     <main id="main" className="container content-page stay-editorial">
       <div className="detail-top">
         <Link href="/explore" className="back-link">
-          <ArrowLeft size={16} /> Back to the possibilities
+          <ArrowLeft size={16} /> Back to search
         </Link>
         <div className="inline-actions">
           <button
             className="detail-action"
             type="button"
             aria-pressed={compare.includes(id)}
+            aria-label={compare.includes(id) ? 'In your comparison' : 'Compare this stay'}
             onClick={() => toggleCompare(id)}
           >
             {compare.includes(id) ? <CheckCheck size={17} /> : <Plus size={17} />}
@@ -219,12 +220,7 @@ export default function StayDetail({ id }) {
             <span className="live-dot" /> {listing.type.toUpperCase()} /{' '}
             {listing.city.toUpperCase()}
           </p>
-          <h1>
-            {listing.title}
-            <span className="detail-title-star" aria-hidden="true">
-              ✳
-            </span>
-          </h1>
+          <h1>{listing.title}</h1>
           <p className="location">
             <MapPin size={16} />
             {listing.locality}, {listing.city}
@@ -232,7 +228,7 @@ export default function StayDetail({ id }) {
           </p>
         </div>
         <div className="detail-source-label">
-          <span>{listing.isDemo ? 'A LITTLE PREVIEW' : 'FROM THE OWNER'}</span>
+          <span>{listing.isDemo ? 'SAMPLE LISTING' : 'FROM THE OWNER'}</span>
           <strong>{listing.isDemo ? 'Sample stay.' : 'Owner-listed.'}</strong>
           <p>
             {listing.isDemo
@@ -310,12 +306,8 @@ export default function StayDetail({ id }) {
           )}
         </div>
         <div className="room-at-a-glance">
-          <span className="eyebrow">ROOM FOR YOUR EVERYDAY.</span>
-          <span className="glance-art" aria-hidden="true">
-            <i />
-            <b />
-            <em />
-          </span>
+          <span className="eyebrow">THE SPACE AT A GLANCE</span>
+
           <div className="glance-stat">
             <BedDouble size={20} />
             <p>
@@ -342,27 +334,23 @@ export default function StayDetail({ id }) {
           <p className="glance-footnote">
             Owner-provided details.
             <br />
-            The everyday, a little clearer.
+            Confirm these details during a visit.
           </p>
         </div>
       </div>
       <nav className="detail-section-nav" aria-label="Stay sections">
-        <a href="#about">The place</a>
-        <a href="#household">The people & space</a>
-        <a href="#practical">The practical things</a>
+        <a href="#about">Overview</a>
+        <a href="#household">Household</a>
+        <a href="#practical">Practical details</a>
         <a href="#costs">
-          The costs <ArrowUpRight size={13} />
+          Costs <ArrowUpRight size={13} />
         </a>
       </nav>
       <div className="detail-grid">
         <div className="detail-story">
           <section className="detail-section" id="about">
             <p className="eyebrow">01 / A CLOSER LOOK</p>
-            <h2>
-              A little space.
-              <br />
-              <em>A lot of possibility.</em>
-            </h2>
+            <h2>About this space.</h2>
             <p>{listing.description}</p>
             <div className="amenity-badges">
               {listing.amenities.map((a) => (
@@ -376,11 +364,7 @@ export default function StayDetail({ id }) {
           <Reveal>
             <section className="detail-section" id="household">
               <p className="eyebrow">02 / LIFE BEHIND THE DOOR</p>
-              <h2>
-                Your space.
-                <br />
-                <em>And who you share it with.</em>
-              </h2>
+              <h2>Your room. The household.</h2>
               <p>
                 {listing.householdNotes ||
                   'Household details have not been provided. Ask the owner before arranging a visit.'}
@@ -417,12 +401,8 @@ export default function StayDetail({ id }) {
           </Reveal>
           <Reveal>
             <section className="detail-section" id="practical">
-              <p className="eyebrow">03 / THE PRACTICAL LITTLE THINGS</p>
-              <h2>
-                Know before
-                <br />
-                <em>you pack.</em>
-              </h2>
+              <p className="eyebrow">03 / BEFORE YOU MOVE</p>
+              <h2>The practical details.</h2>
               <div className="practical-grid">
                 <div>
                   <CalendarDays size={20} />
@@ -442,7 +422,7 @@ export default function StayDetail({ id }) {
                   <strong>{listing.noticeDays} days</strong>
                 </div>
               </div>
-              <h3 className="house-rules-heading">A little house etiquette.</h3>
+              <h3 className="house-rules-heading">House rules</h3>
               <p>
                 {listing.houseRules ||
                   'House rules have not been provided. Ask the owner about visitors, quiet hours and shared spaces.'}
@@ -466,7 +446,7 @@ export default function StayDetail({ id }) {
               <span>
                 <Check size={25} />
               </span>
-              <h3>A conversation has begun.</h3>
+              <h3>Enquiry sent</h3>
               <p>Your enquiry was saved. Keep track of the response in your inbox.</p>
               <Link href="/inquiries" className="button">
                 Open your enquiries <ArrowUpRight size={17} />
@@ -485,14 +465,14 @@ export default function StayDetail({ id }) {
             </div>
           ) : user ? (
             <form className="inquiry-form" onSubmit={submit}>
-              <h3>Could this be your place?</h3>
-              <p className="fine-print">Start with a conversation.</p>
+              <h3>Interested in this stay?</h3>
+              <p className="fine-print">Ask a question or arrange a visit.</p>
               <label className="field">
                 Your preferred move-in
                 <input required type="date" name="moveIn" min={earliest} defaultValue={earliest} />
               </label>
               <label className="field">
-                Say hello to the owner
+                Contact the owner
                 <textarea
                   name="message"
                   required
@@ -511,19 +491,19 @@ export default function StayDetail({ id }) {
                 </p>
               )}
               <button className="button" disabled={busy}>
-                {busy ? 'Sending your hello…' : 'Start a conversation'}
+                {busy ? 'Sending enquiry…' : 'Send enquiry'}
                 <ArrowUpRight size={17} />
               </button>
             </form>
           ) : (
             <div className="signed-out-enquiry">
-              <h3>Could this be your place?</h3>
+              <h3>Interested in this stay?</h3>
               <p>
                 Sign in to ask the owner about a visit, house rules, or the details that matter to
                 you.
               </p>
               <Link href={`/login?next=/stays/${encodeURIComponent(id)}`} className="button">
-                Say hello to the owner <ArrowUpRight size={17} />
+                Contact the owner <ArrowUpRight size={17} />
               </Link>
               <small>A conversation, never a booking.</small>
             </div>

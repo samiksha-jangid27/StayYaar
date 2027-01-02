@@ -1,10 +1,10 @@
 :root {
-  --blue: #294beb;
-  --blue-dark: #2039b5;
-  --cream: #fff9ed;
-  --ink: #18213a;
-  --muted: #667080;
-  --honey: #f8e6a7;
+  --blue: #a74b2c;
+  --blue-dark: #853b22;
+  --cream: #f3f3ed;
+  --ink: #202625;
+  --muted: #707674;
+  --honey: #eee9e0;
   --line: #e2e3dd;
   --paper: #fff;
   --radius: 20px;
@@ -225,7 +225,7 @@ select {
   border: 1px solid #dedfd7;
   border-radius: 16px;
   background: var(--paper);
-  box-shadow: 0 12px 35px #18213a06;
+  box-shadow: 0 12px 35px #20262506;
   z-index: 3;
   margin-top: 28px;
 }
@@ -294,7 +294,7 @@ select {
 }
 .listing-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 14px 30px #18213a09;
+  box-shadow: 0 14px 30px #20262509;
 }
 .card-image {
   height: 245px;
@@ -320,7 +320,7 @@ select {
   position: absolute;
   top: 16px;
   left: 16px;
-  background: #fff9edf5;
+  background: #f3f3edf5;
   padding: 6px 12px;
   border-radius: 30px;
   font-size: 0.75rem;
@@ -403,7 +403,7 @@ select {
 .compare-button[aria-pressed='true'] {
   color: var(--blue);
   border-color: var(--blue);
-  background: #edf0ff;
+  background: #f0e6dd;
 }
 .sample-label {
   font-size: 0.7rem;
@@ -552,7 +552,7 @@ select {
   border: 1px dashed #bcc2ca;
   border-radius: 18px;
   padding: 60px 25px;
-  background: #fff9ed;
+  background: #f3f3ed;
   line-height: 1.7;
 }
 .empty-state h2 {
@@ -579,7 +579,7 @@ select {
 }
 .skeleton {
   height: 420px;
-  background: linear-gradient(110deg, #eee9dd 20%, #f8f3e9 40%, #eee9dd 60%);
+  background: linear-gradient(110deg, #e7ebe1 20%, #f2f5ed 40%, #e7ebe1 60%);
   background-size: 200%;
   animation: shimmer 1.5s infinite;
   border-radius: 20px;
@@ -592,7 +592,7 @@ select {
   z-index: 100;
   background: var(--ink);
   color: white;
-  box-shadow: 0 10px 40px #18213a22;
+  box-shadow: 0 10px 40px #20262522;
   border-radius: 12px;
   padding: 15px 20px;
   display: flex;
@@ -684,7 +684,7 @@ select {
   margin-top: 18px;
 }
 .pill {
-  background: #f0f1e8;
+  background: #e9ede4;
   border-radius: 8px;
   padding: 8px 13px;
   font-size: 0.85rem;
@@ -730,7 +730,7 @@ select {
   padding-top: 16px;
 }
 .utility-note {
-  background: #fff5d8;
+  background: #f1ede5;
   border-radius: 10px;
   padding: 12px 15px;
   font-size: 0.8rem;
@@ -820,7 +820,7 @@ select {
   border-bottom-color: var(--blue);
 }
 .demo-box {
-  background: #f0f1e8;
+  background: #e9ede4;
   border-radius: 10px;
   padding: 15px;
   margin-top: 25px;
@@ -912,7 +912,7 @@ select {
 .status {
   display: inline-block;
   border-radius: 20px;
-  background: #f0f1e8;
+  background: #e9ede4;
   padding: 4px 12px;
   font-size: 0.75rem;
   text-transform: capitalize;
@@ -1119,7 +1119,7 @@ select {
     padding: 25px;
     border: 1px solid var(--line);
     border-radius: 15px;
-    box-shadow: 0 15px 25px #18213a15;
+    box-shadow: 0 15px 25px #20262515;
     font-size: 1rem;
   }
   .nav.open {

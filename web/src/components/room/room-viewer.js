@@ -13,22 +13,30 @@ import {
   MoveHorizontal,
   ArrowUpRight,
 } from 'lucide-react';
+import Arrival from './arrival';
 const subscribe = (callback) => {
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
   media.addEventListener('change', callback);
   return () => media.removeEventListener('change', callback);
 };
 const snapshot = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-export default function RoomViewer({ occupants = 1, interactiveChoice = false, compact = false }) {
+export default function RoomViewer({
+  occupants = 1,
+  interactiveChoice = false,
+  compact = false,
+  immersive = false,
+}) {
   const host = useRef(null),
     model = useRef(null),
     descriptionId = useId();
   const [sharing, setSharing] = useState(occupants > 1),
-    [night, setNight] = useState(false),
+    [night, setNight] = useState(true),
     [playing, setPlaying] = useState(true),
     [phase, setPhase] = useState('loading'),
     [retry, setRetry] = useState(0),
-    [flat, setFlat] = useState(false);
+    [flat, setFlat] = useState(false),
+    [view, setView] = useState('overview'),
+    [replay, setReplay] = useState(0);
   const reduced = useSyncExternalStore(subscribe, snapshot, () => true);
   useEffect(() => {
     if (flat) return;
@@ -49,7 +57,6 @@ export default function RoomViewer({ occupants = 1, interactiveChoice = false, c
       if (started) return;
       started = true;
       try {
-        // Opt out of automatic GPU work for Save-Data connections. The illustration remains.
         if (navigator.connection?.saveData) {
           setPhase('fallback');
           return;
@@ -91,16 +98,38 @@ export default function RoomViewer({ occupants = 1, interactiveChoice = false, c
     model.current?.setMood(night);
     model.current?.setMotion(playing && !reduced, reduced);
   }, [night, playing, reduced, phase]);
+  useEffect(() => {
+    model.current?.setView(view);
+  }, [view, phase]);
   function changeRoom(value) {
     if (value === sharing) return;
     setPhase(flat ? 'illustration' : 'loading');
     setSharing(value);
   }
   return (
-    <div className={`room-viewer ${compact ? 'compact' : ''} ${night ? 'room-night' : ''}`}>
+    <div
+      className={`room-viewer ${compact ? 'compact' : ''} ${immersive ? 'immersive' : ''} ${night ? 'room-night' : ''}`}
+    >
+      {immersive && <Arrival key={replay} replay={replay > 0} ready={phase !== 'loading'} />}
+      <div
+        className="room-stage"
+        role="group"
+        aria-label="Interactive architectural space"
+        aria-describedby={descriptionId}
+      >
+        <Image
+          className={`room-fallback ${phase === 'ready' ? 'room-hidden' : ''}`}
+          src={sharing ? '/images/architectural-plan-shared.svg' : '/images/architectural-plan.svg'}
+          alt="Top-view architectural concept with a bedroom and living area."
+          fill
+          sizes="(max-width: 700px) 100vw, 900px"
+          priority={!compact}
+        />
+        <div ref={host} className={`room-canvas ${phase === 'ready' ? 'room-visible' : ''}`} />
+      </div>
       <div className="room-topline">
         <span>
-          <i /> THE EVERYDAY, REIMAGINED
+          <i /> THE SPATIAL EDIT / {sharing ? '02' : '01'}
         </span>
         <div className="room-mood" aria-label="Scene lighting">
           <button
@@ -109,7 +138,7 @@ export default function RoomViewer({ occupants = 1, interactiveChoice = false, c
             aria-label="Day lighting"
             onClick={() => setNight(false)}
           >
-            <Sun size={15} />
+            <Sun size={16} />
           </button>
           <button
             type="button"
@@ -117,39 +146,35 @@ export default function RoomViewer({ occupants = 1, interactiveChoice = false, c
             aria-label="Evening lighting"
             onClick={() => setNight(true)}
           >
-            <Moon size={15} />
+            <Moon size={16} />
           </button>
         </div>
       </div>
-      <div
-        className="room-stage"
-        role="group"
-        aria-label="Interactive room concept"
-        aria-describedby={descriptionId}
-      >
-        <Image
-          className={`room-fallback ${phase === 'ready' ? 'room-hidden' : ''}`}
-          src={sharing ? '/images/room-concept-shared.svg' : '/images/room-concept.svg'}
-          alt="Illustrated isometric room with a bed, arched window, desk and plant."
-          fill
-          sizes="(max-width: 700px) 100vw, 600px"
-          priority={!compact}
-        />
-        <div ref={host} className={`room-canvas ${phase === 'ready' ? 'room-visible' : ''}`} />
-        <span className="room-sticker">
-          <span>good light.</span>
-          <em>better beginnings.</em>
-        </span>
-        <span className="room-orbit" aria-hidden="true" />
+      <div className="room-view-tabs" aria-label="Camera views">
+        {[
+          ['overview', 'Full space'],
+          ['bedroom', 'Bedroom'],
+          ['living', 'Living area'],
+        ].map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={view === value}
+            disabled={phase !== 'ready'}
+            onClick={() => setView(value)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       <div className="room-control-row">
         <span className="room-drag">
-          <MoveHorizontal size={15} />
+          <MoveHorizontal size={16} />
           {phase === 'ready'
-            ? 'Drag to look around'
+            ? 'Drag to explore'
             : phase === 'loading'
-              ? 'Opening your little world…'
-              : 'Illustrated preview'}
+              ? 'Preparing the space…'
+              : 'Architectural illustration'}
         </span>
         <div className="room-buttons">
           <button
@@ -164,7 +189,10 @@ export default function RoomViewer({ occupants = 1, interactiveChoice = false, c
             type="button"
             disabled={phase !== 'ready'}
             aria-label="Reset room view"
-            onClick={() => model.current?.reset()}
+            onClick={() => {
+              setView('overview');
+              model.current?.reset();
+            }}
           >
             <RotateCcw size={15} />
           </button>
@@ -192,23 +220,23 @@ export default function RoomViewer({ occupants = 1, interactiveChoice = false, c
         <div className="room-choice">
           <div>
             <button type="button" aria-pressed={!sharing} onClick={() => changeRoom(false)}>
-              A space of my own
+              <span>01</span> Private space
             </button>
             <button type="button" aria-pressed={sharing} onClick={() => changeRoom(true)}>
-              Room for two
+              <span>02</span> Shared space
             </button>
           </div>
           <Link
             href={`/explore?type=${encodeURIComponent(sharing ? 'Shared room' : 'Private room')}`}
             aria-label={sharing ? 'Find shared rooms' : 'Find private rooms'}
           >
-            <ArrowUpRight size={20} />
+            <ArrowUpRight size={21} />
           </Link>
         </div>
       )}
       <p className="room-disclaimer" id={descriptionId}>
-        Concept illustration ·{' '}
-        {compact ? 'not this property’s floor plan' : 'find real listings below'}.{' '}
+        Architectural concept ·{' '}
+        {compact ? 'not this property’s floor plan' : 'explore actual listings below'}.{' '}
         <button
           type="button"
           onClick={() => {
@@ -216,11 +244,20 @@ export default function RoomViewer({ occupants = 1, interactiveChoice = false, c
             setFlat(!flat);
           }}
         >
-          {flat ? 'Enable 3D' : 'Use illustration'}
-        </button>{' '}
+          {flat ? 'Enable 3D' : '2D mode'}
+        </button>
+        {immersive && (
+          <>
+            {' '}
+            ·{' '}
+            <button type="button" data-replay-intro onClick={() => setReplay((n) => n + 1)}>
+              Replay intro
+            </button>
+          </>
+        )}
         {phase === 'fallback' && (
           <>
-            <span role="status">3D is unavailable on this connection or device. </span>
+            <span role="status"> 3D unavailable on this device. </span>
             <button
               type="button"
               onClick={() => {
@@ -228,7 +265,7 @@ export default function RoomViewer({ occupants = 1, interactiveChoice = false, c
                 setRetry((n) => n + 1);
               }}
             >
-              Try 3D again
+              Retry 3D
             </button>
           </>
         )}

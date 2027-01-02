@@ -1,4 +1,4 @@
-import { Bricolage_Grotesque, Instrument_Serif, DM_Sans } from 'next/font/google';
+import { Manrope, DM_Sans } from 'next/font/google';
 import Link from 'next/link';
 import { Providers } from '@/components/providers';
 import Header from '@/components/header';
@@ -6,16 +6,7 @@ import SkipLink from '@/components/skip-link';
 import InstallableApp from '@/components/installable-app';
 import './globals.css';
 import './discovery.css';
-const heading = Bricolage_Grotesque({
-  subsets: ['latin'],
-  variable: '--font-heading',
-});
-const serif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-serif',
-});
+const heading = Manrope({ subsets: ['latin'], variable: '--font-heading' });
 const body = DM_Sans({ subsets: ['latin'], variable: '--font-body' });
 export const metadata = {
   title: {
@@ -30,7 +21,7 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${heading.variable} ${serif.variable} ${body.variable}`}
+      className={`${heading.variable} ${body.variable}`}
     >
       <body>
         <InstallableApp />
@@ -41,9 +32,9 @@ export default function RootLayout({ children }) {
           <footer className="site-footer">
             <div>
               <Link href="/" className="brand">
-                StayYaar.
+                StayYaar
               </Link>
-              <p>A room. Your rhythm. A new beginning.</p>
+              <p>A place for what’s next.</p>
             </div>
             <div>
               <Link href="/how-it-works">How it works</Link>

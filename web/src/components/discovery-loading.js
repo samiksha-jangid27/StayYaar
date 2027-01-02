@@ -23,7 +23,7 @@ export default function DiscoveryLoading() {
       </div>
       <div className="discovery-toolbar">
         <div className="discovery-query">
-          <span className="muted">A city, a neighbourhood, a little possibility…</span>
+          <span className="muted">Search city, neighbourhood or landmark</span>
         </div>
         <div className="skeleton loading-view-switch" />
       </div>
@@ -36,7 +36,7 @@ export default function DiscoveryLoading() {
             <p>ALL NEIGHBOURHOODS</p>
           </div>
           <div className="results-heading" role="status">
-            Opening the neighbourhood…
+            Finding stays…
           </div>
           <div className="listing-grid">
             <ListingSkeleton />

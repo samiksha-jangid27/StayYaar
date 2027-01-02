@@ -57,7 +57,7 @@ function Results({ query, layout }) {
     return (
       <>
         <div className="results-heading" role="status">
-          Finding the possibilities…
+          Finding stays…
         </div>
         <div
           className={`listing-grid discovery-cards ${layout === 'list' ? 'listing-rows' : ''}`}
@@ -76,9 +76,9 @@ function Results({ query, layout }) {
           <strong>
             {data.total} {data.total === 1 ? 'stay' : 'stays'}
           </strong>{' '}
-          with room for your next chapter
+          matching your search
         </p>
-        <p className="muted">A little closer to feeling at home.</p>
+        <p className="muted">Prices include rent + maintenance.</p>
       </div>
       {data.listings.length ? (
         <div className={`listing-grid discovery-cards ${layout === 'list' ? 'listing-rows' : ''}`}>
@@ -88,7 +88,7 @@ function Results({ query, layout }) {
         </div>
       ) : (
         <div className="empty-state">
-          <h2>A little too specific?</h2>
+          <h2>No stays found</h2>
           <p>No stays match these filters. Try a nearby city or a wider budget.</p>
           <Link className="button" href="/explore">
             See all stays
@@ -208,7 +208,7 @@ export default function Explore() {
             form="stay-filters"
             name="q"
             aria-label="Search city, neighbourhood or landmark"
-            placeholder="A city, a neighbourhood, a little possibility…"
+            placeholder="Search city, neighbourhood or landmark"
             maxLength={100}
             defaultValue={params.get('q') || ''}
             onChange={debounce}
@@ -248,7 +248,7 @@ export default function Explore() {
           <form id="stay-filters" ref={formRef} onSubmit={submit} className="filters">
             <div className="filter-title">
               <span>
-                <SlidersHorizontal size={16} /> MAKE IT YOURS
+                <SlidersHorizontal size={16} /> FILTER STAYS
               </span>
               <Link href="/explore">Reset</Link>
             </div>
@@ -266,7 +266,7 @@ export default function Explore() {
                 </select>
               </label>
               <label className="field">
-                A place that feels like
+                Stay type
                 <select name="type" defaultValue={params.get('type') || ''} onChange={autoSubmit}>
                   <option value="">Every kind of stay</option>
                   {STAY_TYPES.map((t) => (
@@ -290,7 +290,7 @@ export default function Explore() {
             </div>
             <details className="filter-extra">
               <summary>
-                A few practical things <span>+</span>
+                Dates & stay length <span>+</span>
               </summary>
               <div className="filter-grid">
                 <label className="field">
@@ -304,14 +304,14 @@ export default function Explore() {
                     type="number"
                     min="1"
                     max="36"
-                    placeholder="A little flexible"
+                    placeholder="Any length"
                     defaultValue={params.get('months') || ''}
                   />
                 </label>
               </div>
             </details>
             <fieldset className="amenity-filters">
-              <legend>The everyday essentials</legend>
+              <legend>Amenities</legend>
               <div className="checkbox-row">
                 {AMENITIES.map((a) => (
                   <label key={a} className="checkbox-label">
@@ -328,7 +328,7 @@ export default function Explore() {
               </div>
             </fieldset>
             <label className="field sort-field">
-              Sort the possibilities
+              Sort results
               <select
                 name="sort"
                 defaultValue={params.get('sort') || 'recommended'}
@@ -340,9 +340,9 @@ export default function Explore() {
               </select>
             </label>
             <button className="button filter-submit" type="submit">
-              Find my place <ArrowUpRight size={18} />
+              Show stays <ArrowUpRight size={18} />
             </button>
-            <p className="filter-fine-print">Good decisions start with clear details.</p>
+            <p className="filter-fine-print">Known costs include rent + maintenance.</p>
           </form>
           <div className="search-side-note">
             <span aria-hidden="true">↳</span>
@@ -361,7 +361,7 @@ export default function Explore() {
         <section className="results-column" aria-label="Available stays">
           <div className="search-context">
             <p>
-              <span className="live-dot" /> {params.get('city') || 'ALL NEIGHBOURHOODS'}
+              <span className="live-dot" /> {params.get('city') || 'ALL LOCATIONS'}
             </p>
             <span>
               KNOWN MONTHLY PRICES <ArrowDown size={12} />

@@ -16,12 +16,13 @@ export default function SearchBar() {
         </span>
         <input
           name="q"
+          maxLength={100}
           placeholder="City, neighbourhood, or landmark"
           aria-label="City, neighbourhood, or landmark"
         />
       </label>
       <label className="budget-field">
-        <span>YOUR MONTHLY BUDGET</span>
+        <span>MONTHLY BUDGET</span>
         <select name="maxRent" defaultValue="">
           <option value="">Any budget</option>
           <option value="10000">Up to ₹10,000</option>
@@ -30,7 +31,7 @@ export default function SearchBar() {
         </select>
       </label>
       <button className="button" type="submit">
-        <Search size={19} /> Find my place
+        <Search size={19} /> Find a stay
       </button>
     </form>
   );
