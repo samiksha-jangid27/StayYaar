@@ -88,4 +88,4 @@ Screens: [website account](images/account-controls.jpg), [phone website](images/
 
 ## Interactive discovery redesign
 
-The homepage, search and stay-detail redesign has a separate [design and validation record](UI_REDESIGN.md). It covers the real WebGL walkthrough, optional illustration mode, URL/filter state, known costs, saved stays, the two-account enquiry flow, short-window form access and 320px/390px layouts. New lifecycle tests complement visual browser testing; the native application was not redesigned in this iteration.
+The current homepage, search and stay-detail interface has a separate [Spatial Studio design and validation record](UI_REDESIGN.md). It documents the architectural WebGL scene, once-per-session arrival and replay, fallback plan, camera presets, URL filters, known costs, keyboard controls and 320px/390px layouts. Lifecycle tests complement visual browser checks. The native application was not redesigned in this iteration.

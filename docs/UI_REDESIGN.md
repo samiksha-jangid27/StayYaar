@@ -1,60 +1,53 @@
-# Open House: the discovery interface
+# Spatial Studio: architecture and discovery
 
-StayYaar is a portfolio engineering project. This iteration redesigns the website homepage, search and stay-detail pages around the same working Express API. Local sample accounts and inventory make the flows reproducible without hosting accounts or paid services. The native Expo client is unchanged by this visual iteration.
+StayYaar is a JavaScript portfolio project. This iteration replaces the previous cream/cobalt editorial website with the chosen **cinematic graphite, ivory and warm amber** direction. The homepage, discovery and property-detail pages continue to use the existing Express API. The native Expo interface is unchanged.
 
-## Visual direction
+## Art direction
 
-Warm paper, cobalt, sage and soft yellow form an architectural editorial style. Bricolage Grotesque handles the large headings, Instrument Serif adds a contrasting voice, and DM Sans carries the interface. The homepage introduces a miniature room, city chapters and a transparency story. Search prioritises scannable photos and a filter rail; details place costs and household facts beside property photos.
+The homepage stages a full-width architectural section against a dark, atmospheric background. Manrope handles the typography; DM Sans carries controls and body text. The brighter search/detail pages share the same restrained copper accent and neutral surfaces, with photos and practical facts leading navigation. A persistent header provides direct discovery, comparison, saved stays and account access. Mobile navigation has a labelled toggle and Escape dismissal.
 
-The 3D room and its SVG alternatives are original procedural artwork, built from primitives, rounded boxes and an extruded wall with an arched window. There are no downloaded models, texture packs, HDR environments or paid scene assets. Existing listing photos remain labelled sample/owner-provided images.
+The scene is an original furnished bedroom/living study, with parquet joints, walnut joinery, a timber divider, linen upholstery, floor-to-ceiling glazing, curtains, a work desk, lighting and planting. Surface grain uses deterministic local data textures. Geometry is authored in code; no model, texture service, image-generation subscription or remote scene embed is required.
 
-## Connected interactions
+This is a **stylised architectural concept**, not a scan or measured floor plan of a listing. Actual photos, household facts and costs come from listing records and are labelled separately. No independent property verification, real resident identities or business inventory is implied.
 
-| Interface       | Behaviour and data source                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------------------------- |
-| Homepage search | Sends location and budget to `/explore` URL filters                                                        |
-| Room choice     | Changes the concept to private/shared and links to the corresponding validated `type` filter               |
-| Featured stays  | Reads `/api/listings?limit=3`; cards use the returned prices, household fields and photos                  |
-| Discovery       | Uses the existing listing API for combined filters, sorting, totals and pagination                         |
-| Grid/list views | Change presentation locally without another search request                                                 |
-| Filter chips    | Remove URL parameters and restore the persistent form from that URL                                        |
-| Details         | Reads `/api/listings/:id`; keyed by listing ID so gallery/form state cannot carry into another stay        |
-| Costs           | Uses shared domain functions: rent + maintenance monthly; first month + deposit + one-time fees at move-in |
-| Saved stays     | Uses the shared optimistic favourite flow and persists through the API                                     |
-| Comparison      | Uses the existing shortlist and fetches the actual selected stay details                                   |
-| Enquiries       | Uses authenticated creation and the existing owner/seeker status workflow                                  |
+## Interaction and graceful degradation
 
-Unknown/metered utility costs remain outside known totals. The scene illustrates a private/shared room concept; it is **not a measured floor plan, furnishing promise, property scan or identity verification**. Actual bedroom occupancy and household totals are displayed separately from the illustration.
+- Drag or use accessible rotation buttons. Full-space, bedroom and living-area presets move the perspective camera. Day/evening controls change actual lights, including the floor lamp and headboard strip.
+- Private/shared choices rebuild the appropriate bedroom configuration and link to the corresponding real search filter.
+- A door-opening arrival runs once per browser session. It has Skip, Escape and replay controls, clears shortly after the scene becomes available, and has a 2.8-second deadline plus a CSS failsafe. It is absent from server-rendered/no-JavaScript content and suppressed for reduced motion.
+- The arrival is portalled outside the hero stacking context. Closing it restores keyboard focus if focus was inside the overlay. Replay mounts an independent instance so another mounted scene cannot suppress it.
+- Three.js loads near the scene viewport. Cold discovery does not mount a renderer. A matching architectural plan remains available before loading, with Save-Data, on failure or after choosing 2D mode.
+- Rendering is capped at approximately 30fps and pixel ratio 1.5. Hidden/off-screen scenes stop scheduling work; paused scenes render on demand. Reduced motion skips camera interpolation and ambient drift.
+- Teardown releases frames, observers, handlers, shadow targets, textures, geometries, materials and the GPU context. Context loss and setup failure clean up before falling back.
 
-## 3D lifecycle and motion
+## Connected product flows
 
-The room uses a dynamically imported Three.js module, loaded when the scene approaches the viewport. Search does not mount a scene or load its renderer chunks on a cold visit. A lightweight SVG is present before loading, and remains usable on failure or Save-Data connections. Users can explicitly switch to illustration mode and restore 3D.
+| Surface                    | Existing integration                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| Homepage search            | Location and monthly budget become `/explore` URL filters                                |
+| Featured stays / discovery | Listing API supplies photos, totals, occupancy, sorting and pagination                   |
+| Search controls            | Combined filters, debounced typing, removable chips and browser-history restoration      |
+| Property page              | Listing-ID API lookup, photos, household details, availability, rules and itemised costs |
+| Costs                      | Shared domain calculations; unknown utilities stay outside known totals                  |
+| Saved / comparison         | Existing optimistic save persistence and comparison shortlist                            |
+| Contact owner              | Authenticated enquiry creation and seeker/owner status workflow                          |
 
-Pointer dragging and keyboard-accessible buttons rotate the room. Day/evening controls update real scene lighting; a pause control stops ambient motion. `prefers-reduced-motion` disables ambient motion and interpolation, and suppresses CSS entrance/reveal animation. Vertical touch scrolling remains available over the canvas.
-
-Rendering is capped at approximately 30 frames per second and pixel ratio 1.5. Still scenes render on demand; off-screen scenes and hidden documents stop scheduling work. Cleanup releases animation frames, observers, event listeners, shadow targets, geometries, materials and the renderer/context. Context loss and initialisation failure also clean up before falling back.
-
-The large heading stays visible during its entrance movement. Lower sections reveal as they enter the viewport and reveal immediately when keyboard focus enters them. Loading cards reserve photo/content space, and the server-rendered discovery fallback preserves the main page composition. The enquiry sidebar measures its own height so a tall signed-in form can scroll fully into reach on short desktop windows.
+No backend endpoints, access rules or native-client contracts were changed for this design. Mobile form text stays at 16px to avoid focus zoom in iOS browsers. The measured sticky cost panel remains reachable when an enquiry form is taller than a desktop window. Icon-only detail actions retain explicit accessible names.
 
 ## Executed validation
 
-- Production Next build, web lint and formatting checks passed locally.
-- The automated local suite passed **63 tests**, with three service-dependent PostgreSQL/Redis skips. Three new tests use real Three.js geometry/materials with a stub GPU/browser scheduler to check idle/off-screen behaviour, deterministic disposal, context loss and initialisation failure. They do not claim to render pixels in CI.
-- Browser verification used an isolated in-memory API with the actual application routes and explicitly labelled sample inventory. WebGL rendered successfully, with working day/evening lighting, room choices, rotation, pause and illustration/restoration controls.
-- Combined city/amenity/budget filters, empty results, removable chips, pagination and browser history restoration worked. Debounced input retained focus, and only one filter form existed.
-- Saved stays persisted after sign-in and page navigation. A sample enquiry reached the owner inbox and its accepted state was read back through the API.
-- Both monthly and move-in totals matched the shared domain calculations; variable utilities stayed outside those totals.
-- Homepage, search, expanded filters and stay details had document width equal to viewport width at 320px and 390px.
-- No console errors or warnings were observed during the final browser walkthrough. Viewport tests are browser checks, not physical-device or native-app acceptance tests.
+- Production Next build, web lint and repository formatting checks passed locally.
+- The local suite passed **64 tests**, with three PostgreSQL/Redis service-dependent skips (67 total). Four room tests exercise real Three.js geometry, materials and data textures with a stub renderer/browser scheduler. They cover disposal, visibility, context loss, setup failure and reduced-motion camera changes; they do not claim to render pixels.
+- Production-preview browser checks covered arrival replay, Skip, Escape and automatic dismissal; camera presets, lighting, pause, 2D teardown/restoration; homepage search; combined mobile city/amenity filters; grid/list presentation; property navigation and cost switching; demo sign-in, saved-state persistence after reload and successful enquiry submission.
+- Homepage, search and property details had document width equal to viewport width at **320px and 390px**. Expanded mobile filters also fit. These are browser viewport checks, not physical-device or native-app acceptance tests.
+- The preview used an isolated in-memory database with the actual application routes and explicitly labelled sample inventory. No real enquiries or external emails were sent.
 
-The gallery also supports previous/next buttons, thumbnails and Left/Right keys on its focusable photo region. Two existing sample photo URLs were added only to the disposable preview inventory for this check; repository seed data and real user data were not changed.
+Hosted performance, physical-device GPU behaviour and large-user capacity are not inferred from this local walkthrough. CI validates the full PostgreSQL/Redis suite and deployment containers separately; see the repository Actions history.
 
 ## Read the implementation
 
-Start with [the homepage](../web/src/app/page.js), [search state and results](../web/src/app/explore/search.js), and [detail interactions](../web/src/app/stays/%5Bid%5D/stay-detail.js). Then read [the room controller](../web/src/components/room/room-viewer.js), [scene construction and disposal](../web/src/components/room/scene.mjs), and [lifecycle tests](../web/test/room.test.mjs).
+[Homepage](../web/src/app/page.js) · [design system](../web/src/app/discovery.css) · [scene and resource lifecycle](../web/src/components/room/scene.mjs) · [scene controls](../web/src/components/room/room-viewer.js) · [arrival](../web/src/components/room/arrival.js) · [renderer tests](../web/test/room.test.mjs) · [search state](../web/src/app/explore/search.js) · [property interactions](../web/src/app/stays/%5Bid%5D/stay-detail.js)
 
-Useful interview discussions include why 3D is optional, how URL state and debounce coexist without replacing focused inputs, why unknown utilities cannot be included in a price total, and how a two-sided enquiry differs from a booking. Hosted performance numbers, million-user capacity and business verification are not inferred from a local demo.
+## Actual browser captures
 
-## Screens
-
-[Homepage](images/redesign-home-desktop.jpg) · [Search](images/redesign-search-desktop.jpg) · [Stay details](images/redesign-stay-desktop.jpg) · [Phone homepage](images/redesign-home-phone.jpg) · [Phone search](images/redesign-search-phone.jpg) · [Phone details](images/redesign-stay-phone.jpg)
+[Desktop homepage](images/spatial-home-desktop.jpg) · [arrival](images/spatial-arrival.jpg) · [search](images/spatial-search-desktop.jpg) · [property](images/spatial-stay-desktop.jpg) · [phone homepage](images/spatial-home-phone.jpg) · [phone search](images/spatial-search-phone.jpg) · [phone property](images/spatial-stay-phone.jpg)

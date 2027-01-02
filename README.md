@@ -6,7 +6,7 @@
 
 StayYaar puts the practical details next to the photos: known monthly costs, deposits, extra utilities, bedroom occupancy, household size, and owner-provided house rules. A Next.js website and a native Expo application use the same Express API. Development uses SQLite; the hosted API supports persistent PostgreSQL.
 
-![StayYaar interactive discovery homepage](docs/images/redesign-home-desktop.jpg)
+![StayYaar cinematic architectural homepage](docs/images/spatial-home-desktop.jpg)
 
 This is a **portfolio engineering project**: a visually distinctive demo with explainable full-stack behaviour. Read the [interactive redesign and validation](docs/UI_REDESIGN.md), [architecture](docs/ARCHITECTURE.md), and [engineering/deployment status](docs/PRODUCTION_STATUS.md).
 
@@ -20,7 +20,7 @@ The budget is **₹0**, and the local demo needs no cloud accounts or secrets. [
 - Verify email, recover passwords and close accounts. Production publication requires staff review; private listing reports and an audited staff console support moderation. [Account and moderation setup](docs/ACCOUNTS_AND_MODERATION.md).
 - Send an enquiry and track it. Owners can accept or decline a conversation; senders can cancel a pending enquiry.
 - Create, edit, publish, draft, and archive properties in the owner studio on **both clients**.
-- Explore the original interactive 3D room: rotate it, change its lighting, switch private/shared concepts, pause motion, or use the illustration fallback. The model is clearly labelled as a concept.
+- Explore the original architectural 3D space: rotate it, switch camera views, change lighting, compare private/shared concepts, pause motion, or use a matching 2D plan. A brief skippable arrival runs once per session. The scene is clearly labelled as a concept.
 - Use responsive grid/list discovery, URL-based filters, keyboard photo controls, skeleton states, and reduced-motion-aware interactions.
 
 **This is a working discovery and enquiry release, not a production housing marketplace.** No booking, payment, independent verification, verified-tenant reviews, AI matching, or real property inventory is claimed. Those require additional product and operational work. [See the release boundaries and next milestones](docs/ROADMAP.md).
