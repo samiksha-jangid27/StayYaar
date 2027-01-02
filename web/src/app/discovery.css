@@ -2324,7 +2324,7 @@ em {
     bottom: 22px;
   }
   .spatial-search-label {
-    font-size: 0.45rem;
+    display: none;
   }
   .spatial-home .hero-search {
     display: grid;
@@ -2977,9 +2977,6 @@ em {
   }
   .immersive .room-view-tabs {
     top: 568px;
-  }
-  .spatial-search-label {
-    font-size: 0.4rem;
   }
   .spatial-home .hero-search {
     padding: 13px;
